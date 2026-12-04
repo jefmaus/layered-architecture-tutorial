@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de la arquitectura en capas</title>
+<meta name="description" content="Guía interactiva de la arquitectura en capas de Spring Boot (Controller → Service → Repository → Entity) con un model puro, sobre el proyecto layered-architecture-tutorial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday learning: a calm, exact explainer for developers who already use Spring Boot
+   IDEA the layer stack as a building cross-section: four floors stacked top to bottom, with the business rules in a gold room beside them
+   PICTURE a live stack of the project's layers; pick a "from" and a "to" and watch the arrow go down (allowed) or skip/climb (forbidden)
+   COLOUR white or deep ink ground; one hue per layer (blue controller, orange service, teal repository, violet entity) and gold for the model
+   TYPE Figtree 800 for titles, Figtree for text, JetBrains Mono for code
+   LAYOUT laptop: title across the top, stack left and the simulator beside; phone: title, stack, controls stacked */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1217);--ink:light-dark(#121619,#e9edf2);--mute:light-dark(#4f5965,#9eaab8);
+  --line:light-dark(#dde2e8,#27313d);--panel:light-dark(#f4f6f8,#151b22);
+  --c1:light-dark(#4b8ddb,#4a82c8);--c1s:light-dark(#e1ecfb,#14263d);--c1t:light-dark(#1b56a0,#8fbdf5);
+  --c2:light-dark(#ef8a3c,#d97a30);--c2s:light-dark(#fde9d8,#3a2412);--c2t:light-dark(#9a4a0c,#ffb27a);
+  --c3:light-dark(#2fa58f,#2a9480);--c3s:light-dark(#d8f1ec,#10302a);--c3t:light-dark(#13695a,#74dcc7);
+  --c4:light-dark(#8a6bd6,#7d62c4);--c4s:light-dark(#ebe4fa,#241c3a);--c4t:light-dark(#5536a8,#c4b0ff);
+  --cm:light-dark(#f2c230,#d9ad2b);--cms:light-dark(#fdf3cf,#332b10);--cmt:light-dark(#735400,#f3d06a);
+  --cx:light-dark(#8796a8,#6f7f92);--cxs:light-dark(#eef1f5,#1a2129);--cxt:light-dark(#3d4a5a,#b8c4d2);
+  --ok:light-dark(#157a3a,#5fd68c);--bad:light-dark(#bf2418,#ff8577);--warn:light-dark(#8a5a00,#f3c25a);
+  --code:#0f1620;--codefg:#dbe4ee}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(26px,3.2vw,38px)}
+h3{font-size:19px;letter-spacing:-.01em;line-height:1.25}
+p{margin:0 0 12px}
+a{color:var(--c1t);text-underline-offset:3px}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:not(pre)>code{font-size:.86em;background:var(--panel);border:1px solid var(--line);padding:.05em .35em;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(40px,5vw,76px);border-top:1px solid var(--line)}
+.band.tint{background:var(--panel)}
+.head{display:grid;gap:12px;margin-bottom:28px;max-width:900px}
+.lead{font-size:18px;color:var(--mute);max-width:70ch;margin:0}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.L1{--c:var(--c1);--cs:var(--c1s);--ct:var(--c1t)}
+.L2{--c:var(--c2);--cs:var(--c2s);--ct:var(--c2t)}
+.L3{--c:var(--c3);--cs:var(--c3s);--ct:var(--c3t)}
+.L4{--c:var(--c4);--cs:var(--c4s);--ct:var(--c4t)}
+.LM{--c:var(--cm);--cs:var(--cms);--ct:var(--cmt)}
+.LX{--c:var(--cx);--cs:var(--cxs);--ct:var(--cxt)}
+.chip{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;line-height:1.3;padding:3px 10px;border-radius:999px;background:var(--cs);color:var(--ct);white-space:nowrap}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.btn{min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;text-align:left}
+.btn:hover{border-color:var(--mute)}
+.btn[aria-pressed=true],.btn[aria-checked=true],.btn[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.btn.code{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input[type=search]{min-height:44px;font:16px "Figtree",system-ui,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label.f{display:grid;gap:6px;font-weight:700;font-size:14px}
+pre.code{background:var(--code);color:var(--codefg);padding:14px 16px;border-radius:12px;font-size:13.5px;line-height:1.6;overflow-x:auto;margin:0;tab-size:4}
+pre.code .k{color:#ff9a85}
+pre.code .t{color:#8fd0ff}
+pre.code .s{color:#f2cf6e}
+pre.code .c{color:#8193a8;font-style:italic}
+pre.code .a{color:#8ee0ab}
+pre.code .hl{background:#2a3a1f;border-radius:4px;box-shadow:0 0 0 2px #2a3a1f}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+thead th{font-size:14px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--ink)}
+/* barra superior */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:58px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);text-decoration:none;flex:none;font-size:16px}
+.brand svg{width:28px;height:28px}
+.nav{flex:1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;padding:8px 10px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px}
+.nav a:hover{color:var(--ink);background:var(--panel)}
+.theme{flex:none;min-height:40px;padding:6px 12px;font-size:14px}
+/* portada */
+.hero{padding-block:clamp(28px,4vw,52px) clamp(36px,5vw,64px)}
+.hero-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-bottom:clamp(20px,3vw,36px)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.facts div{background:var(--bg);padding:12px 14px}
+.facts b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--mute)}
+.lab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.stack{width:100%;max-width:640px;margin-inline:auto;display:block}
+.stack text{font-family:"Figtree",system-ui,sans-serif}
+.stack .node{cursor:pointer}
+.stack .node rect{fill:var(--cs);stroke:var(--c);stroke-width:2}
+.stack .node:hover rect,.stack .node:focus-visible rect{stroke-width:4}
+.stack .node.from rect{stroke:var(--ink);stroke-width:4}
+.stack .node.to rect{stroke:var(--vc,var(--ink));stroke-width:5}
+.stack .nt{font-size:17px;font-weight:800;fill:var(--ct)}
+.stack .ns{font-size:11.5px;font-family:"JetBrains Mono",monospace;fill:var(--ink);opacity:.8}
+.stack .tag{font-size:11px;font-weight:800;fill:var(--bg)}
+.stack .tagbg{fill:var(--ink)}
+.stack .down{stroke:var(--mute);stroke-width:2;fill:none;opacity:.55}
+.stack .db{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.flow{stroke-dasharray:10 8;animation:run 1.1s linear infinite}
+@keyframes run{to{stroke-dashoffset:-36}}
+.sim{display:grid;gap:16px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.pick .arrow{font-size:22px;font-weight:800;padding-bottom:8px}
+.verdict{border-radius:14px;padding:16px 18px;border:2px solid var(--vc);background:color-mix(in srgb,var(--vc) 7%,var(--bg))}
+.verdict.ok{--vc:var(--ok)}
+.verdict.bad{--vc:var(--bad)}
+.verdict.info{--vc:var(--mute)}
+.vt{font-size:26px;font-weight:800;color:var(--vc);line-height:1.1;margin-bottom:8px}
+.verdict pre{margin-top:10px;font-size:12.5px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{min-height:40px;font-size:14px;padding:8px 12px}
+/* la idea */
+.rule-big{font-size:clamp(22px,2.6vw,30px);font-weight:800;line-height:1.2;letter-spacing:-.015em;max-width:32ch;margin:0 0 22px}
+.floors{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.floor{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:16px 18px;background:var(--cs);border-radius:14px;position:relative}
+.floor+.floor{margin-top:22px}
+.floor+.floor::before{content:"↓";position:absolute;left:62px;top:-22px;width:24px;height:22px;display:grid;place-items:center;font-weight:800;color:var(--mute)}
+.floor h3{color:var(--ct)}
+.floor .job{font-size:13px;font-weight:700;color:var(--ct);margin-top:4px}
+.floor dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:15px}
+.floor dt{font-weight:700;font-size:13px;color:var(--ct);padding-top:2px}
+.floor dd{margin:0}
+.side{display:grid;gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.card.gold{background:var(--cms);border:3px solid var(--cm)}
+.card.gold h3{color:var(--cmt)}
+.quote{margin:22px 0 0;padding:16px 18px;border-left:4px solid var(--ink);background:var(--panel);border-radius:0 12px 12px 0;max-width:880px}
+.quote p{margin:0}
+/* historia */
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0;border-top:2px solid var(--ink)}
+.tl li{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,2fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.tl .y{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.tl .who{font-weight:700}
+.tl li.key .y{color:var(--c2t)}
+/* petición paso a paso */
+.player{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.pbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.lanes{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));min-width:900px}
+.lane{padding:12px 10px;display:grid;align-content:start;gap:8px;background:var(--cs);border-right:1px solid var(--line)}
+.lane h4{margin:0 0 4px;font-size:13px;color:var(--ct)}
+.actor{border:2px solid var(--c);background:var(--bg);border-radius:10px;padding:7px 9px;font-weight:700;font-size:13.5px;line-height:1.25;overflow-wrap:break-word;transition:transform .2s}
+.actor small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.actor.on{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:scale(1.03)}
+.actor.on small{color:var(--bg);opacity:.8}
+.actor.on.err{background:var(--bad);border-color:var(--bad)}
+.actor.dim{opacity:.45}
+.sbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;padding:18px;border-top:1px solid var(--line)}
+.route{font-size:14px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0 18px 18px}
+.dots button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px;cursor:pointer}
+.dots button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dots button.err{border-color:var(--bad);color:var(--bad)}
+.dots button.err[aria-current=step]{background:var(--bad);color:var(--bg)}
+/* laboratorio model vs entity */
+.mlab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.pane{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.pane>header{padding:10px 14px;font-weight:800;font-size:14px;background:var(--cs);color:var(--ct);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pane>header span{font-weight:600;font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.pane .in{padding:14px}
+.pane pre.code{border-radius:0;font-size:12.5px;min-height:340px}
+.ostatus{display:inline-block;font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
+.st-PENDING{background:color-mix(in srgb,var(--warn) 15%,var(--bg));color:var(--warn)}
+.st-CONFIRMED{background:color-mix(in srgb,var(--ok) 15%,var(--bg));color:var(--ok)}
+.st-CANCELLED{background:color-mix(in srgb,var(--bad) 13%,var(--bg));color:var(--bad)}
+.oline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.ototal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding-top:10px;font-weight:800;font-size:20px}
+.ototal span:last-child,.oline span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:18px;font-weight:700;cursor:pointer}
+.stepper output{min-width:2ch;text-align:center;font-weight:800}
+.acts{display:grid;gap:6px;margin-top:14px}
+.dbt{font-family:"JetBrains Mono",monospace;font-size:12.5px;width:100%;margin-bottom:12px}
+.dbt caption{text-align:left;font-weight:700;font-size:12.5px;color:var(--c4t);padding-bottom:4px}
+.dbt th,.dbt td{padding:5px 6px;border:1px solid var(--line)}
+.dbt th{background:var(--c4s);color:var(--c4t);font-size:12px}
+.dbt td.flash{animation:flash 1.4s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--cm) 55%,var(--bg))}to{background:transparent}}
+.lablog{margin-top:16px;border-radius:14px;padding:14px 16px;border:2px solid var(--vc,var(--line));background:color-mix(in srgb,var(--vc,var(--panel)) 7%,var(--bg))}
+.lablog.ok{--vc:var(--ok)}
+.lablog.bad{--vc:var(--bad)}
+.lablog.warn{--vc:var(--warn)}
+.lablog b{color:var(--vc)}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+/* matriz y reglas */
+.mx th,.mx td{text-align:center;vertical-align:middle;padding:6px}
+.mx th[scope=row]{text-align:left}
+.mx td button{width:100%;min-width:40px;min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-weight:800;font-size:15px;cursor:pointer}
+.mx td button.y{color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--bg))}
+.mx td button.n{color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--bg))}
+.mx td button.s{color:var(--mute)}
+.mx td button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-3px}
+.mxv{margin-top:14px;min-height:64px}
+.rules td:first-child{white-space:nowrap;font-weight:800}
+.rules code{font-size:12.5px}
+/* explorador */
+.xp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.tree{border:1px solid var(--line);border-radius:14px;padding:10px;max-height:620px;overflow:auto;background:var(--bg)}
+.tree h4{margin:12px 6px 4px;font-size:13px;color:var(--mute);font-family:"JetBrains Mono",monospace;font-weight:600;overflow-wrap:anywhere}
+.tree button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.tree button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.tree button:hover{background:var(--panel)}
+.tree button[aria-current=true]{background:var(--cs);font-weight:600}
+.xdet{position:sticky;top:76px;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.xdet h3{font-family:"JetBrains Mono",monospace;font-size:17px;overflow-wrap:anywhere}
+.xdet dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:14px 0 0;font-size:15px}
+.xdet dt{font-weight:700;color:var(--mute)}
+.xdet dd{margin:0}
+/* comparar */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:20px}
+.nums div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.nums b{font-size:28px;font-weight:800;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.nums span{font-size:14px;color:var(--mute)}
+.tbl td:first-child{font-weight:700}
+.tbl td:nth-child(2){background:color-mix(in srgb,var(--c2) 6%,transparent)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.scen{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:20px;align-items:start;margin-top:12px}
+.scen .opts{display:grid;gap:6px}
+.scen .opts .btn{width:100%}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.three>div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.three h4{margin:0 0 6px;font-size:15px}
+.three ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14.5px}
+.verdict-line{margin-top:12px;font-weight:700}
+/* decidir */
+.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.yn{display:flex;gap:4px}
+.yn .btn{min-width:56px;text-align:center}
+.res{border-radius:16px;padding:20px;background:var(--cs);border:1px solid var(--line)}
+.res h3{font-size:26px;margin-bottom:8px;color:var(--ct)}
+.meter{display:grid;gap:8px;margin:14px 0}
+.meter div{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.meter i{display:block;height:14px;border-radius:7px;background:var(--line)}
+.meter i b{display:block;height:100%;border-radius:7px;background:var(--ink)}
+.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+/* errores */
+.anti td:nth-child(1){font-weight:700;width:22%}
+details.ex{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+details.ex summary{cursor:pointer;padding:12px 16px;font-weight:700;min-height:44px}
+details.ex .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 16px}
+details.ex h4{margin:0 0 6px;font-size:14px}
+details.ex h4.b{color:var(--bad)}
+details.ex h4.g{color:var(--ok)}
+/* quiz */
+.quiz{display:grid;gap:14px}
+.qq{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.qq h3{font-size:17px;margin-bottom:10px}
+.qq .opts{display:grid;gap:6px}
+.qq .opts .btn{width:100%}
+.qq .btn.right{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border-color:var(--ok);color:var(--ink)}
+.qq .btn.wrong{background:color-mix(in srgb,var(--bad) 12%,var(--bg));border-color:var(--bad);color:var(--ink)}
+.qq .why{margin:10px 0 0;font-size:15px}
+.qq .btn:disabled{opacity:.55;cursor:default}
+.qq .btn.right,.qq .btn.wrong{opacity:1}
+.score{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.score b{font-size:22px}
+/* chuleta */
+.cheat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.cheat>div{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.cheat ol,.cheat ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--code);color:var(--codefg);border-radius:10px;padding:6px 6px 6px 12px;margin-top:8px}
+.cmd code{flex:1;background:none;border:0;color:inherit;font-size:13.5px;padding:0}
+.cmd button{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid #3a4756;background:#1b2531;color:#dbe4ee;font-weight:600;font-size:13px;cursor:pointer;flex:none}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:24px 0 0}
+.gloss div{border-top:2px solid var(--ink);padding-top:8px}
+.gloss dt{font-weight:800}
+.gloss dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+footer{padding-block:40px 56px;border-top:1px solid var(--line)}
+.refs{display:grid;gap:8px;padding-left:20px;margin:12px 0 24px}
+@media (max-width:980px){
+  .hero-head,.lab,.xp,.dec,.sbody,.floors,.scen{grid-template-columns:minmax(0,1fr)}
+  .mlab{grid-template-columns:minmax(0,1fr)}
+  .cheat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .xdet{position:static}
+  .pane pre.code{min-height:0}
+}
+@media (max-width:720px){
+  .cheat,.three,details.ex .two{grid-template-columns:minmax(0,1fr)}
+  .tl li{grid-template-columns:64px minmax(0,1fr)}
+  .tl li .what{grid-column:2}
+  .tl .y{font-size:19px}
+  .floor{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  .facts b{font-size:22px}
+  .pick{grid-template-columns:minmax(0,1fr)}
+  .pick .arrow{display:none}
+  table{font-size:14px}
+  th,td{padding:8px 6px}
+  .stk thead{display:none}
+  .stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stk td{display:block;border:0;padding:3px 0 3px 8.5em;position:relative;min-height:1.6em}
+  .stk td::before{content:attr(data-l);position:absolute;left:0;top:4px;width:8em;font-weight:700;color:var(--mute);font-size:13px}
+  .stk td:first-child{padding-left:0;font-weight:700}
+  .stk td:first-child::before{content:none}
+  .anti td:nth-child(1){width:auto}
+  .rules td:first-child{white-space:normal}
+  .q{grid-template-columns:minmax(0,1fr)}
+  .meter div{grid-template-columns:7em minmax(0,1fr) 3em}
+  .floor dl{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.flow{animation:none}.actor{transition:none}.dbt td.flash{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio" aria-label="Inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="3" width="20" height="5.5" rx="2" fill="var(--c1)"/><rect x="2" y="10" width="20" height="5.5" rx="2" fill="var(--c2)"/><rect x="2" y="17" width="20" height="5.5" rx="2" fill="var(--c3)"/><rect x="2" y="24" width="20" height="5.5" rx="2" fill="var(--c4)"/><rect x="24" y="10" width="6" height="12.5" rx="2" fill="var(--cm)"/></svg>
+      layered-architecture-tutorial
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#idea">La idea</a>
+      <a href="#historia">Historia</a>
+      <a href="#peticion">Petición</a>
+      <a href="#lab">Model vs Entity</a>
+      <a href="#reglas">Reglas</a>
+      <a href="#proyecto">Proyecto</a>
+      <a href="#comparar">vs Hexagonal y Clean</a>
+      <a href="#decidir">¿Usarla?</a>
+      <a href="#errores">Errores</a>
+      <a href="#quiz">Autoevaluación</a>
+      <a href="#chuleta">Chuleta</a>
+    </nav>
+    <button class="btn theme" type="button" id="theme" aria-label="Cambiar entre tema claro, oscuro o el del sistema">Tema: sistema</button>
+  </div>
+</header>
+
+<main>
+<!-- PORTADA: simulador de dependencias sobre la pila de capas -->
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div class="hero-head">
+      <div class="head" style="margin:0">
+        <span class="chip L2">Spring Boot · el esqueleto de siempre, bien hecho</span>
+        <h1>Arquitectura en capas</h1>
+        <p class="lead">Controller → Service → Repository → Entity, con las reglas de negocio en un <b>model</b> de Java puro. El mismo proyecto de órdenes que hexagonal y Clean, con menos piezas.</p>
+      </div>
+      <div class="facts" aria-label="El proyecto en cifras">
+        <div><b>27</b><span>clases en src/main</span></div>
+        <div><b>4 + 1</b><span>capas + el model</span></div>
+        <div><b>81</b><span>tests, 18 de arquitectura</span></div>
+      </div>
+    </div>
+
+    <div class="lab">
+      <figure style="margin:0">
+        <svg class="stack" id="stack" viewBox="0 0 640 580" role="group" aria-label="Las capas del proyecto. Pulsa una capa para elegir el origen y otra para el destino.">
+          <defs>
+            <marker id="m-ok" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
+            <marker id="m-bad" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--bad)"/></marker>
+            <marker id="m-down" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker>
+          </defs>
+          <g id="st-static"></g>
+          <g id="st-nodes"></g>
+          <path id="st-arrow" fill="none" stroke-width="4" hidden/>
+        </svg>
+        <figcaption class="small mute" style="text-align:center">Pulsa una capa (desde) y luego otra (hacia), o usa los selectores.</figcaption>
+      </figure>
+
+      <div class="sim">
+        <div class="pick">
+          <label class="f">Desde<select id="sim-from"></select></label>
+          <span class="arrow" aria-hidden="true">→</span>
+          <label class="f">Hacia<select id="sim-to"></select></label>
+        </div>
+        <div class="verdict info" id="verdict" aria-live="polite"></div>
+        <div>
+          <p class="small mute" style="margin-bottom:6px">Casos típicos:</p>
+          <div class="presets" id="presets"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LA IDEA -->
+<section class="band tint" id="idea">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L1">La idea</span>
+      <h2>Cuatro pisos y una habitación aparte</h2>
+      <p class="lead">Cada capa tiene un trabajo y solo llama a la de justo debajo. Las reglas de negocio no son un piso más: viven en el model, que usa el service y no depende de nada.</p>
+    </div>
+    <p class="rule-big">Las dependencias solo bajan. Nadie se salta una capa y nadie llama hacia arriba.</p>
+    <div class="floors">
+      <div>
+        <div class="floor L1">
+          <div><h3>controller</h3><div class="job">HTTP ⇄ Java</div></div>
+          <dl><dt>Clases</dt><dd><code>OrderController</code>, <code>GlobalExceptionHandler</code></dd><dt>Sabe de</dt><dd>HTTP, JSON, DTOs, la interfaz <code>OrderService</code></dd><dt>No sabe de</dt><dd>repository, entity, model, transacciones</dd></dl>
+        </div>
+        <div class="floor L2">
+          <div><h3>service</h3><div class="job">Orquesta y abre la transacción</div></div>
+          <dl><dt>Clases</dt><dd><code>OrderService</code> (una clase, sin interfaz), <code>NotificationService</code> (interfaz) + <code>NotificationServiceImpl</code></dd><dt>Sabe de</dt><dd>la interfaz <code>OrderRepository</code>, model, mapper, DTOs</dd><dt>No sabe de</dt><dd>HTTP ni JPA: no ve la entity ni qué base de datos hay. Lo puede llamar un controller, un job o <code>DemoDataLoader</code></dd></dl>
+        </div>
+        <div class="floor L3">
+          <div><h3>repository</h3><div class="job">Lee y guarda órdenes</div></div>
+          <dl><dt>Clases</dt><dd><code>OrderRepository</code>: interfaz de Java puro que habla en <code>Order</code> (lo que ve el service). En <code>repository/jpa</code>: <code>JpaOrderRepository</code> (la implementa), <code>SpringDataOrderRepository</code> y <code>OrderEntityMapper</code></dd><dt>Sabe de</dt><dd>el model; solo <code>repository/jpa</code> sabe de entity y Spring Data</dd><dt>No sabe de</dt><dd>reglas de negocio, el service</dd></dl>
+        </div>
+        <div class="floor L4">
+          <div><h3>entity</h3><div class="job">Refleja las tablas</div></div>
+          <dl><dt>Clases</dt><dd><code>OrderEntity</code> (tabla <code>orders</code>), <code>OrderItemEmbeddable</code> (tabla <code>order_items</code>)</dd><dt>Sabe de</dt><dd>JPA</dd><dt>No sabe de</dt><dd>todo lo demás. Ni una sola regla.</dd></dl>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card gold">
+          <h3>model · Java puro</h3>
+          <p style="margin-top:8px"><code>Order</code>, <code>OrderItem</code>, <code>Money</code>, <code>OrderStatus</code>, <code>OrderId</code>.</p>
+          <p>Aquí están <b>todas</b> las reglas: qué estados se pueden cambiar, que la cantidad sea mayor que cero, cómo se calcula el total.</p>
+          <p style="margin:0">Sin <code>@Entity</code>, sin setters, sin Spring. Se prueba en milisegundos.</p>
+        </div>
+        <div class="card LX">
+          <h3>Y las piezas de apoyo</h3>
+          <ul style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
+            <li><b>dto</b>: la forma del JSON. Lo usan controller y service.</li>
+            <li><b>mapper</b>: <code>OrderMapper</code> copia datos entre dto y model. La conversión model ⇄ entity es de <code>repository/jpa</code>.</li>
+            <li><b>exception</b>: excepciones de negocio en Java puro.</li>
+            <li><b>config</b>: OpenAPI y los datos de ejemplo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="quote"><p><b>La buena práctica que añade este proyecto.</b> En muchos proyectos Spring la entity es la única clase de la orden y las reglas acaban repartidas en <code>if</code> por los services: el <i>modelo anémico</i>. Aquí la entity es solo la tabla y la orden de verdad es <code>model/Order</code>. Prueba la diferencia en el <a href="#lab">laboratorio model vs entity</a>.</p></div>
+  </div>
+</section>
+
+<!-- HISTORIA -->
+<section class="band" id="historia">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L2">Historia</span>
+      <h2>Cincuenta años apilando capas</h2>
+      <p class="lead">La idea es más vieja que Java. Spring Boot no la inventó: la convirtió en el esqueleto por defecto.</p>
+    </div>
+    <ol class="tl">
+      <li><span class="y">1968</span><span class="who">Edsger Dijkstra</span><span class="what">El sistema operativo THE, construido en niveles: cada nivel solo usa los de debajo.</span></li>
+      <li><span class="y">90s</span><span class="who">Cliente-servidor</span><span class="what">Las «tres capas»: presentación, lógica de negocio y datos, a menudo en máquinas distintas.</span></li>
+      <li><span class="y">1996</span><span class="who">Buschmann y otros</span><span class="what"><i>Pattern-Oriented Software Architecture</i> describe formalmente el patrón <b>Layers</b>.</span></li>
+      <li class="key"><span class="y">2002</span><span class="who">Martin Fowler</span><span class="what"><i>Patterns of Enterprise Application Architecture</i>: Service Layer, Repository, Data Mapper, DTO, y la diferencia entre Domain Model y Transaction Script.</span></li>
+      <li><span class="y">2003</span><span class="who">Eric Evans</span><span class="what"><i>Domain-Driven Design</i>: capas UI, Application, Domain e Infrastructure, con el dominio aislado.</span></li>
+      <li class="key"><span class="y">2003</span><span class="who">Martin Fowler</span><span class="what">El artículo <i>AnemicDomainModel</i> pone nombre al antipatrón: objetos con datos y sin comportamiento.</span></li>
+      <li><span class="y">2004</span><span class="who">Spring Framework 1.0</span><span class="what">Inyección de dependencias y transacciones declarativas.</span></li>
+      <li><span class="y">2006</span><span class="who">JPA 1.0</span><span class="what"><code>@Entity</code> como estándar de Java para mapear tablas.</span></li>
+      <li><span class="y">2007</span><span class="who">Spring 2.5</span><span class="what">Los estereotipos <code>@Controller</code> y <code>@Service</code> (<code>@Repository</code> llegó en Spring 2.0).</span></li>
+      <li><span class="y">2011</span><span class="who">Spring Data JPA</span><span class="what">Repositorios declarados como interfaces: el nombre del método es la consulta.</span></li>
+      <li class="key"><span class="y">2014</span><span class="who">Spring Boot 1.0</span><span class="what">controller / service / repository se vuelve el estándar de facto de cualquier tutorial.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- PETICIÓN PASO A PASO -->
+<section class="band tint" id="peticion">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L3">Paso a paso</span>
+      <h2>Una petición atravesando las capas</h2>
+      <p class="lead">Elige un caso y avanza. Fíjate en quién lanza cada error y en quién lo convierte en código HTTP.</p>
+    </div>
+    <div class="player">
+      <div class="pbar">
+        <div class="row" id="p-scen" role="radiogroup" aria-label="Caso"></div>
+        <div class="row">
+          <button class="btn" type="button" id="p-prev">← Anterior</button>
+          <button class="btn" type="button" id="p-play">▶ Reproducir</button>
+          <button class="btn" type="button" id="p-next">Siguiente →</button>
+        </div>
+      </div>
+      <div class="scroll"><div class="lanes" id="lanes"></div></div>
+      <div class="sbody">
+        <div>
+          <div class="route" id="p-count"></div>
+          <h3 id="p-title"></h3>
+          <p id="p-text" style="margin-top:8px"></p>
+        </div>
+        <pre class="code" id="p-code"></pre>
+      </div>
+      <ol class="dots" id="p-dots" aria-label="Pasos"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- LABORATORIO MODEL VS ENTITY -->
+<section class="band" id="lab">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip LM">Laboratorio</span>
+      <h2>Model vs entity: ¿por qué dos clases?</h2>
+      <p class="lead">La misma orden en sus tres formas: el JSON que ve el cliente, el model con las reglas y las filas de la tabla. Cambia de modo para ver qué pasa cuando las reglas no tienen dónde vivir.</p>
+    </div>
+    <div class="modes" role="radiogroup" aria-label="Modo">
+      <button class="btn" type="button" role="radio" data-mode="model">Con model (este proyecto)<small>La entity solo es la tabla</small></button>
+      <button class="btn" type="button" role="radio" data-mode="anemic">Solo entity con setters<small>El modelo anémico</small></button>
+    </div>
+    <div class="mlab">
+      <div class="pane LX"><header>dto · OrderResponse <span>lo ve el cliente</span></header><pre class="code" id="l-json"></pre></div>
+      <div class="pane LM" id="l-mid"><header id="l-midh"></header><div class="in" id="l-model"></div></div>
+      <div class="pane L4"><header>entity · tablas <span>lo guarda el repository</span></header><div class="in" id="l-db"></div></div>
+    </div>
+    <div class="lablog" id="l-log" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- REGLAS -->
+<section class="band tint" id="reglas">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L4">ArchUnit</span>
+      <h2>Las reglas, comprobadas en cada build</h2>
+      <p class="lead">Sin un test, las capas son una costumbre: un controller que inyecta el repository compila sin problemas. <code>LayeredArchitectureTest</code> hace fallar <code>./mvnw verify</code> y dice qué clase se saltó qué capa.</p>
+    </div>
+    <h3 style="margin-bottom:10px">¿Quién puede usar a quién? Pulsa una celda.</h3>
+    <div class="scroll"><table class="mx" id="mx"></table></div>
+    <div class="verdict info mxv" id="mxv" aria-live="polite">Filas: la capa que importa. Columnas: la capa importada.</div>
+
+    <h3 style="margin:36px 0 10px">Las 18 reglas</h3>
+    <div class="scroll">
+      <table class="rules stk">
+        <thead><tr><th>#</th><th>Regla</th><th>Por qué</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>cada_capa_solo_usa_las_de_abajo</code>: la matriz de arriba</td><td>Controller → Service → Repository → Entity, sin saltos ni llamadas hacia arriba</td></tr>
+          <tr><td>2</td><td><code>el_controller_no_ve_ni_repository_ni_entity_ni_model</code></td><td>El controller habla con el service y con DTOs</td></tr>
+          <tr><td>3</td><td><code>el_controller_no_ve_las_implementaciones</code></td><td>No depende de <code>service.impl</code>, donde viven implementaciones como <code>NotificationServiceImpl</code></td></tr>
+          <tr><td>4</td><td><code>el_service_no_ve_la_implementacion_del_repository</code></td><td>Ni <code>repository.jpa</code>, ni <code>entity</code>, ni Spring Data, ni JPA: así la base de datos se puede cambiar sin tocar el service</td></tr>
+          <tr><td>5</td><td><code>el_contrato_del_repository_es_java_puro</code></td><td><code>OrderRepository</code> es una interfaz que solo conoce Java y el model</td></tr>
+          <tr><td>6</td><td><code>el_model_solo_conoce_java</code></td><td>Las reglas de negocio no dependen de Spring, JPA ni la web</td></tr>
+          <tr><td>7</td><td><code>las_excepciones_solo_conocen_java</code></td><td>Las lanza el model y las lee el controller</td></tr>
+          <tr><td>8</td><td><code>el_model_no_tiene_setters</code></td><td>El estado solo cambia con <code>confirm()</code> o <code>cancel()</code></td></tr>
+          <tr><td>9</td><td><code>los_rest_controller_viven_en_controller</code></td><td>Y su nombre termina en <code>Controller</code></td></tr>
+          <tr><td>10</td><td><code>las_clases_de_service_son_service</code></td><td><code>OrderService</code> es una clase con <code>@Service</code>, sin interfaz: solo hay una implementación</td></tr>
+          <tr><td>11</td><td><code>las_implementaciones_son_service_y_terminan_en_impl</code></td><td>Implementan una interfaz de <code>service</code>, como <code>NotificationService</code></td></tr>
+          <tr><td>12</td><td><code>spring_data_solo_en_repository_jpa</code></td><td>Las interfaces de Spring Data son la implementación, no el contrato</td></tr>
+          <tr><td>13</td><td><code>las_entity_son_tablas_jpa</code></td><td><code>@Entity</code> o <code>@Embeddable</code>: ese paquete es solo para tablas</td></tr>
+          <tr><td>14</td><td><code>jpa_solo_en_entity_y_repository</code></td><td><code>jakarta.persistence</code> no se cuela en el resto</td></tr>
+          <tr><td>15</td><td><code>los_dto_son_records</code></td><td>Un DTO solo transporta datos</td></tr>
+          <tr><td>16</td><td><code>transacciones_solo_en_service_clases</code></td><td>La transacción la abre quien sabe qué es una operación</td></tr>
+          <tr><td>17</td><td><code>transacciones_solo_en_service_metodos</code></td><td>Ídem, para <code>@Transactional</code> en métodos</td></tr>
+          <tr><td>18</td><td><code>sin_inyeccion_por_campo</code></td><td>Con constructor las dependencias son obligatorias y los tests no necesitan Spring</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="margin:36px 0 10px">Así se ve cuando alguien se salta una capa</h3>
+    <p>Un <code>ShortcutController</code> que inyecta <code>OrderRepository</code> para contar órdenes. Mensaje real de <code>./mvnw verify</code>, recortado:</p>
+    <pre class="code" id="violation"></pre>
+  </div>
+</section>
+
+<!-- PROYECTO -->
+<section class="band" id="proyecto">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L1">Explorador</span>
+      <h2>Las 27 clases y sus 14 tests</h2>
+      <p class="lead">Filtra por capa o busca por nombre. Cada ficha dice qué hace la clase, a quién usa, quién la usa y qué test la cubre.</p>
+    </div>
+    <div class="row" id="xp-filters" style="margin-bottom:12px"></div>
+    <label class="f" style="max-width:420px;margin-bottom:14px">Buscar<input type="search" id="xp-q" placeholder="Order, mapper, Transactional…"></label>
+    <div class="xp">
+      <div class="tree" id="xp-tree"></div>
+      <div class="xdet" id="xp-det" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARAR -->
+<section class="band tint" id="comparar">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L2">Comparativa</span>
+      <h2>Capas vs Hexagonal vs Clean</h2>
+      <p class="lead">Los tres proyectos tienen la misma API y las mismas reglas. Cambia hacia dónde apuntan las dependencias y cuántas piezas hay alrededor del model.</p>
+    </div>
+    <div class="nums">
+      <div><b>27</b><span>clases · capas</span></div>
+      <div><b>35</b><span>clases · hexagonal</span></div>
+      <div><b>56</b><span>clases · Clean</span></div>
+      <div><b>1</b><span>sitio donde vive la regla en los tres: el model</span></div>
+    </div>
+    <div class="scroll">
+      <table class="tbl stk">
+        <thead><tr><th></th><th>Capas (este)</th><th>Hexagonal</th><th>Clean</th></tr></thead>
+        <tbody>
+          <tr><td>Dependencias</td><td>Hacia <b>abajo</b>: el service depende del repository (una interfaz de Java puro)</td><td>Hacia el <b>centro</b>: el núcleo define puertos, los adaptadores los implementan</td><td>Hacia <b>dentro</b>, anillo a anillo</td></tr>
+          <tr><td>¿El service conoce JPA?</td><td>No: la interfaz <code>OrderRepository</code>; JPA queda en <code>repository/jpa</code></td><td>No: <code>OrderRepositoryPort</code></td><td>No: <code>OrderGateway</code></td></tr>
+          <tr><td>¿El service conoce los DTOs web?</td><td><b>Sí</b>: recibe <code>CreateOrderRequest</code></td><td>No: recibe un <code>Command</code></td><td>No: recibe un Request Model</td></tr>
+          <tr><td>Model puro con las reglas</td><td>Sí (<code>model</code>)</td><td>Sí (<code>domain/model</code>)</td><td>Sí (<code>entities</code>)</td></tr>
+          <tr><td>La clase con <code>@Entity</code> (la tabla)</td><td><code>entity/OrderEntity</code></td><td><code>…/persistence/jpa/OrderJpaEntity</code></td><td><code>frameworks/persistence/OrderJpaEntity</code></td></tr>
+          <tr><td>Quién da forma a la respuesta</td><td>El mapper</td><td>El mapper web</td><td>Un Presenter</td></tr>
+          <tr><td>Probar el service sin BD</td><td>Mock del repository (Mockito)</td><td>Un fake del puerto</td><td>Un fake del gateway</td></tr>
+          <tr><td>Curva de aprendizaje</td><td>Baja</td><td>Media</td><td>Alta</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:36px 0 10px">Confirmar una orden en los tres</h3>
+    <div class="tabs" role="tablist" id="cmp-tabs"></div>
+    <pre class="code" id="cmp-code" role="tabpanel"></pre>
+    <p class="verdict-line">En los tres la línea importante es la misma: <code>order.confirm()</code>. Lo que cambia es lo de alrededor.</p>
+
+    <h3 style="margin:36px 0 4px">¿Qué toca cada cambio?</h3>
+    <p class="mute">Elige un cambio típico y mira qué archivos se tocan en cada arquitectura.</p>
+    <div class="scen">
+      <div class="opts" id="sc-opts" role="radiogroup" aria-label="Cambio"></div>
+      <div>
+        <div class="three" id="sc-three"></div>
+        <p class="verdict-line" id="sc-verdict"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DECIDIR -->
+<section class="band" id="decidir">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L3">¿La uso?</span>
+      <h2>¿Capas, hexagonal o Clean para tu proyecto?</h2>
+      <p class="lead">Seis preguntas. No hay respuesta única: es una orientación según lo que suele compensar.</p>
+    </div>
+    <div class="dec">
+      <div id="dq"></div>
+      <div class="res LX" id="dres" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ERRORES -->
+<section class="band tint" id="errores">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L4">Errores frecuentes</span>
+      <h2>Lo que suele salir mal en un proyecto en capas</h2>
+    </div>
+    <div class="scroll">
+      <table class="anti stk">
+        <thead><tr><th>Error</th><th>Qué pasa</th><th>Cómo se hace aquí</th></tr></thead>
+        <tbody>
+          <tr><td>Devolver la entity como JSON</td><td>Cambiar una columna rompe a los clientes; con relaciones perezosas aparecen <code>LazyInitializationException</code> o ciclos infinitos</td><td>El controller devuelve <code>OrderResponse</code></td></tr>
+          <tr><td>Reglas en el service</td><td>El model se queda sin comportamiento y la regla se repite en cada service</td><td><code>order.confirm()</code>; el <code>if</code> está en <code>Order</code></td></tr>
+          <tr><td>Reglas en una entity con setters</td><td>Cualquiera se salta la regla con <code>setStatus(...)</code></td><td><code>Order</code> no tiene setters; <code>OrderEntity</code> no tiene reglas</td></tr>
+          <tr><td>El controller inyecta el repository</td><td>Se salta la transacción, las reglas y el aviso</td><td>ArchUnit lo prohíbe (reglas 1 y 2)</td></tr>
+          <tr><td><code>@Transactional</code> en el controller</td><td>La operación solo es atómica si entra por HTTP; un job que llame al service va sin transacción</td><td>Solo en el service (reglas 14 y 15)</td></tr>
+          <tr><td>Avisar dentro de un método <code>@Transactional</code></td><td>El commit ocurre al terminar el método: si falla, el cliente ya recibió el aviso de un cambio que no se guardó</td><td><code>TransactionTemplate</code>: commit primero, aviso después</td></tr>
+          <tr><td>Sin control de concurrencia</td><td>Dos peticiones a la vez sobre la misma orden: la última pisa a la primera sin error</td><td><code>@Version</code> en <code>OrderEntity</code>: la segunda recibe 409</td></tr>
+          <tr><td><code>@Autowired</code> en el campo</td><td>Dependencias ocultas; el test necesita Spring o reflexión</td><td>Constructor (regla 16)</td></tr>
+          <tr><td>Repetir validaciones en DTO y model</td><td>Dos sitios que acaban diciendo cosas distintas</td><td>El DTO valida formato (400); el model, negocio (422)</td></tr>
+          <tr><td><code>open-in-view: true</code> (por defecto)</td><td>Consultas SQL lanzadas desde el controller sin que nadie lo note</td><td><code>spring.jpa.open-in-view: false</code></td></tr>
+          <tr><td>Un <code>OrderService</code> de 2 000 líneas</td><td>Todo lo relacionado con órdenes acaba en una clase</td><td>Si crece, se parte por operación</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="ex-list"></div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="band" id="quiz">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L1">Autoevaluación</span>
+      <h2>Diez preguntas</h2>
+      <p class="lead">Tus respuestas se guardan en este navegador.</p>
+    </div>
+    <div class="score"><b id="qscore"></b><button class="btn" type="button" id="qreset">Empezar de nuevo</button></div>
+    <div class="quiz" id="qlist"></div>
+  </div>
+</section>
+
+<!-- CHULETA -->
+<section class="band tint" id="chuleta">
+  <div class="wrap">
+    <div class="head">
+      <span class="chip L2">Chuleta</span>
+      <h2>Para tenerla a mano</h2>
+    </div>
+    <div class="cheat">
+      <div>
+        <h3>Añadir una operación nueva</h3>
+        <p class="small mute" style="margin:6px 0 0">Por ejemplo, «enviar la orden».</p>
+        <ol>
+          <li>La regla en el <b>model</b>: <code>Order.ship()</code> y su transición en <code>OrderStatus</code>, con su test.</li>
+          <li>El método en <code>OrderService</code>: cargar → <code>order.ship()</code> → guardar → avisar.</li>
+          <li>El endpoint en <code>OrderController</code>.</li>
+          <li>DTO y mapper, solo si cambia el JSON.</li>
+          <li><code>./mvnw verify</code>.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>¿Dónde va esto?</h3>
+        <ul>
+          <li>¿Depende de HTTP? → <b>controller</b></li>
+          <li>¿Es la forma del JSON? → <b>dto</b></li>
+          <li>¿Coordina varios pasos o necesita transacción? → <b>service</b></li>
+          <li>¿Es una regla del negocio? → <b>model</b></li>
+          <li>¿Es una consulta a la BD? → <b>repository</b></li>
+          <li>¿Es una columna? → <b>entity</b></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Comandos</h3>
+        <div class="cmd"><code>./mvnw spring-boot:run</code><button type="button" data-copy>Copiar</button></div>
+        <div class="cmd"><code>./mvnw verify</code><button type="button" data-copy>Copiar</button></div>
+        <div class="cmd"><code>./mvnw test -Dtest=LayeredArchitectureTest</code><button type="button" data-copy>Copiar</button></div>
+        <p class="small mute" style="margin-top:12px">Swagger UI: <code>localhost:8080/swagger-ui.html</code><br>Consola H2: <code>localhost:8080/h2-console</code></p>
+      </div>
+    </div>
+    <dl class="gloss">
+      <div><dt>Capa</dt><dd>Grupo de clases con una responsabilidad que solo usa la capa de debajo.</dd></div>
+      <div><dt>Controller</dt><dd>Recibe la petición HTTP y devuelve la respuesta.</dd></div>
+      <div><dt>Service</dt><dd>Orquesta una operación completa y delimita la transacción.</dd></div>
+      <div><dt>Repository</dt><dd>Acceso a datos; con Spring Data es una interfaz.</dd></div>
+      <div><dt>Entity</dt><dd>Clase con <code>@Entity</code> que refleja una tabla.</dd></div>
+      <div><dt>Model</dt><dd>Clase pura con las reglas de negocio.</dd></div>
+      <div><dt>DTO</dt><dd>La forma del JSON que entra o sale.</dd></div>
+      <div><dt>Mapper</dt><dd>Copia datos entre DTO, model y entity.</dd></div>
+      <div><dt>Modelo anémico</dt><dd>Clases con datos y sin comportamiento; las reglas acaban en los services.</dd></div>
+      <div><dt>ProblemDetail</dt><dd>Formato estándar de errores HTTP en JSON (RFC 9457).</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h3>Referencias</h3>
+    <ul class="refs">
+      <li>Martin Fowler, <i>Patterns of Enterprise Application Architecture</i>, 2002: <i>Layering</i>, <i>Service Layer</i>, <i>Repository</i>, <i>Data Mapper</i>, <i>Data Transfer Object</i>.</li>
+      <li>Martin Fowler, <a href="https://martinfowler.com/bliki/AnemicDomainModel.html"><i>AnemicDomainModel</i></a>, 2003.</li>
+      <li>Eric Evans, <i>Domain-Driven Design</i>, 2003, capítulo 4: <i>Isolating the Domain</i>.</li>
+      <li>Frank Buschmann y otros, <i>Pattern-Oriented Software Architecture, Volume 1</i>, 1996: patrón <i>Layers</i>.</li>
+      <li><a href="https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html">Spring Data JPA: consultas derivadas del nombre del método</a></li>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457: Problem Details for HTTP APIs</a></li>
+      <li><a href="https://www.archunit.org/userguide/html/000_Index.html">ArchUnit: guía de usuario</a></li>
+    </ul>
+    <p class="small mute">Proyecto hermano de <code>hexagonal-orders</code> y <code>clean-arquitecture</code>: misma API, mismas reglas, otra arquitectura.</p>
+  </div>
+</footer>
+
+<script>
+{
+/* ───────────────────────────── utilidades ───────────────────────────── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } }
+};
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* resaltado mínimo: java, json, sql, http */
+const RX = {
+  java: [/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*")|(@[A-Za-z]+)|\b(public|private|protected|static|final|class|interface|record|enum|extends|implements|return|new|if|throw|throws|void|this|null|true|false|switch|case|var|import|package)\b|\b([A-Z][A-Za-z0-9_]*)\b/g, ['c', 's', 'a', 'k', 't']],
+  json: [/("(?:[^"\\\n]|\\.)*")(?=\s*:)|("(?:[^"\\\n]|\\.)*")|\b(true|false|null)\b|(-?\b\d+(?:\.\d+)?\b)/g, ['t', 's', 'k', 'a']],
+  sql: [/(--[^\n]*)|('(?:[^'\n])*')|\b(SELECT|FROM|WHERE|UPDATE|SET|INSERT|INTO|VALUES|DELETE|ORDER|BY|ASC|AND)\b/g, ['c', 's', 'k']],
+  http: [/(#[^\n]*)|^(GET|POST|PUT|DELETE)\b|("(?:[^"\\\n]|\\.)*")|^(HTTP\/1\.1 [^\n]*|[A-Za-z-]+:)/gm, ['c', 'k', 's', 't']]
+};
+function hl(src, lang = 'java') {
+  const def = RX[lang];
+  if (!def) return esc(src);
+  const [rx, cls] = def;
+  rx.lastIndex = 0;
+  let out = '', i = 0, m;
+  while ((m = rx.exec(src))) {
+    if (m[0] === '') { rx.lastIndex++; continue; }
+    out += esc(src.slice(i, m.index));
+    const g = m.slice(1).findIndex(x => x !== undefined);
+    out += `<span class="${cls[g]}">${esc(m[0])}</span>`;
+    i = m.index + m[0].length;
+  }
+  return out + esc(src.slice(i));
+}
+
+/* tablas que se apilan en el móvil: cada celda lleva el nombre de su columna */
+for (const t of $$('table.stk')) {
+  const heads = [...t.tHead.rows[0].cells].map(c => c.textContent.trim());
+  for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = heads[i] || ''; });
+}
+
+/* ───────────────────────────── tema ───────────────────────────── */
+const THEMES = ['system', 'light', 'dark'], TL = { system: 'sistema', light: 'claro', dark: 'oscuro' };
+let theme = store.get('layered-architecture-tutorial-theme', 'system');
+function applyTheme() {
+  if (theme === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = theme;
+  $('#theme').textContent = 'Tema: ' + TL[theme];
+}
+$('#theme').addEventListener('click', () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  store.set('layered-architecture-tutorial-theme', theme);
+  applyTheme();
+});
+applyTheme();
+
+/* ───────────────────────────── capas ───────────────────────────── */
+const L = {
+  controller: { cls: 'L1', A: 'Controller', x: 20, y: 20, w: 400, h: 84, sub: ['OrderController · GlobalExceptionHandler'], fq: 'com.example.orders.controller.OrderController' },
+  service: { cls: 'L2', A: 'Service', x: 20, y: 144, w: 400, h: 96, sub: ['OrderService (clase)', 'NotificationService → NotificationServiceImpl'], fq: 'com.example.orders.service.OrderService' },
+  repository: { cls: 'L3', A: 'Repository', x: 20, y: 280, w: 400, h: 74, sub: ['OrderRepository (interfaz) · jpa/JpaOrderRepository'], fq: 'com.example.orders.repository.OrderRepository' },
+  entity: { cls: 'L4', A: 'Entity', x: 20, y: 394, w: 400, h: 74, sub: ['OrderEntity · OrderItemEmbeddable'], fq: 'com.example.orders.entity.OrderEntity' },
+  dto: { cls: 'LX', A: 'Dto', x: 450, y: 20, w: 170, h: 84, sub: ['CreateOrderRequest', 'OrderResponse'], fq: 'com.example.orders.dto.OrderResponse' },
+  model: { cls: 'LM', A: 'Model', x: 450, y: 144, w: 170, h: 96, sub: ['Order · OrderItem', 'Money · OrderStatus'], fq: 'com.example.orders.model.Order' },
+  mapper: { cls: 'LX', A: 'Mapper', x: 450, y: 280, w: 170, h: 74, sub: ['OrderMapper'], fq: 'com.example.orders.mapper.OrderMapper' },
+  exception: { cls: 'LX', A: 'Exception', x: 450, y: 394, w: 170, h: 74, sub: ['BusinessException…'], fq: 'com.example.orders.exception.BusinessException' },
+  config: { cls: 'LX', A: 'Config', x: 450, y: 494, w: 170, h: 66, sub: ['DemoDataLoader'], fq: 'com.example.orders.config.DemoDataLoader' }
+};
+const ORDER = ['controller', 'service', 'repository', 'entity', 'model', 'dto', 'mapper', 'exception', 'config'];
+const LEFT = ['controller', 'service', 'repository', 'entity'];
+const RIGHT = ['dto', 'model', 'mapper', 'exception', 'config'];
+/* quién puede usar cada capa: lo mismo que LayeredArchitectureTest */
+const ACCESS = {
+  controller: [], config: [],
+  service: ['controller', 'config'],
+  repository: ['service'],
+  mapper: ['service'],
+  entity: ['repository'],
+  model: ['service', 'mapper', 'repository'],
+  dto: ['controller', 'service', 'mapper', 'config'],
+  exception: ['model', 'service', 'controller']
+};
+const allowed = (f, t) => ACCESS[t].includes(f);
+
+const WHY = {
+  'controller>service': 'La llamada normal. El controller inyecta la clase `OrderService`; no ve nada de `service.impl`.',
+  'controller>dto': 'Recibe `CreateOrderRequest` y devuelve `OrderResponse`: el JSON tiene su propia clase.',
+  'controller>exception': '`GlobalExceptionHandler` lee las excepciones para elegir el código HTTP: 404, 409 o 422.',
+  'controller>repository': 'El atajo clásico: el controller se salta el service y con él la transacción, las reglas del model y el aviso al cliente.',
+  'controller>entity': 'Devolver la entity como JSON ata la API a la tabla: renombrar una columna rompe a los clientes.',
+  'controller>model': 'El controller solo habla con DTOs. Si recibiera `Order`, cada cambio del model se vería en la API.',
+  'controller>mapper': 'Convertir entre formas es trabajo del service. El controller solo pasa el DTO.',
+  'controller>config': 'Nadie depende de config: es el pegamento del arranque.',
+  'service>repository': 'El service carga y guarda órdenes con la interfaz `OrderRepository`, que habla en `Order`. No sabe que detrás está JPA.',
+  'service>entity': 'El service trabaja con `Order`. La entity es un detalle de `repository/jpa`: si el service la viera, cambiar de base de datos obligaría a tocarlo.',
+  'service>model': 'Le pide al model que aplique la regla: `order.confirm()`. El service orquesta; el model decide.',
+  'service>mapper': '`OrderMapper.toItems` y `toResponse`: de DTO a model y de model a DTO.',
+  'service>dto': 'En la arquitectura en capas clásica el service recibe y devuelve DTOs. En hexagonal recibiría un `Command` propio.',
+  'service>exception': 'Lanza `OrderNotFoundException` cuando el repository no encuentra la orden.',
+  'service>controller': 'Las dependencias no suben: el service no sabe que existe HTTP. Por eso también lo llaman `DemoDataLoader` o un job.',
+  'service>config': 'Nadie depende de config: es el pegamento del arranque.',
+  'repository>entity': 'Solo `repository/jpa`: `SpringDataOrderRepository extends JpaRepository<OrderEntity, UUID>` lee y guarda entities.',
+  'repository>service': 'Hacia arriba nunca: un repository que llama al service crea un ciclo.',
+  'repository>model': '`OrderRepository` habla en `Order`. `JpaOrderRepository` convierte la fila en model con `OrderEntityMapper`.',
+  'repository>dto': 'Un repository que devuelve DTOs mezcla la base de datos con el contrato de la API.',
+  'entity>model': 'La entity refleja la tabla y nada más. Si conociera `Order`, cambiar una regla obligaría a tocar la tabla.',
+  'entity>repository': 'Una entity que llama al repository es un Active Record: datos y acceso mezclados.',
+  'model>entity': 'El model es Java puro: no sabe que existe una base de datos. Con `@Entity`, JPA le exigiría un constructor vacío y campos rellenables.',
+  'model>repository': 'El model no guarda nada: eso es trabajo del service.',
+  'model>exception': '`Order`, `OrderItem` y `Money` lanzan `BusinessException` e `InvalidOrderStateException`.',
+  'model>dto': 'Si el model conociera el JSON, cambiar la API obligaría a tocar las reglas.',
+  'model>service': 'Las reglas no llaman a quien las orquesta: el model no sabe que existe Spring.',
+  'dto>model': 'Un DTO solo transporta datos. Si conociera el model, el JSON dependería de las reglas.',
+  'dto>entity': 'Un DTO con la entity dentro es devolver la tabla como JSON por la puerta de atrás.',
+  'mapper>dto': '`toItems` lee `CreateOrderRequest` y `toResponse` construye `OrderResponse`.',
+  'mapper>model': '`toItems` y `toResponse` trabajan con `Order`.',
+  'mapper>entity': '`OrderMapper` solo traduce DTO ⇄ model. La conversión con la entity vive en `repository/jpa/OrderEntityMapper`, junto a la base de datos.',
+  'mapper>repository': 'El mapper solo copia datos: no lee ni guarda.',
+  'exception>model': 'Las excepciones guardan los estados como texto para no depender del model. Así el controller las lee sin conocer `Order`.',
+  'config>service': '`DemoDataLoader` crea las órdenes de ejemplo con `OrderService`.',
+  'config>dto': '`DemoDataLoader` construye `CreateOrderRequest` como haría un cliente.',
+  'config>repository': '`DemoDataLoader` usa el service, no el repository: así los datos de ejemplo también pasan por las reglas.'
+};
+
+const simple = fq => fq.split('.').pop();
+const lowerFirst = s => s[0].toLowerCase() + s.slice(1);
+function violations(f, t) {
+  const acc = ACCESS[t];
+  const where = acc.length
+    ? `where layer '${L[t].A}' may only be accessed by layers [${acc.map(a => `'${L[a].A}'`).join(', ')}]`
+    : `where layer '${L[t].A}' may not be accessed by any layer`;
+  const evidence = `Field <${L[f].fq}.${lowerFirst(simple(L[t].fq))}> has type <${L[t].fq}>`;
+  const rules = [{
+    n: 'cada_capa_solo_usa_las_de_abajo',
+    m: `Architecture Violation [Priority: MEDIUM] - Rule 'Layered architecture considering only dependencies in layers, consisting of
+layer 'Controller' ('..controller..') … layer 'Config' ('..config..')
+${where}, because Controller → Service → Repository → Entity:
+ninguna capa se salta la siguiente ni llama hacia arriba' was violated (1 times):
+${evidence}`
+  }];
+  if (f === 'model') rules.push({ n: 'el_model_solo_conoce_java' });
+  if (f === 'exception') rules.push({ n: 'las_excepciones_solo_conocen_java' });
+  if (f === 'controller' && ['repository', 'entity', 'model'].includes(t)) rules.push({ n: 'el_controller_no_ve_ni_repository_ni_entity_ni_model' });
+  if (f === 'service' && t === 'entity') rules.push({ n: 'el_service_no_ve_la_implementacion_del_repository' });
+  return rules;
+}
+function verdict(f, t) {
+  if (f === t) {
+    return { cls: 'info', html: `<div class="vt">= Misma capa</div><p style="margin:0">${md('Dentro de una capa las clases se usan libremente: `OrderService` usa `NotificationService`, `Order` usa `OrderItem`.')}</p>` };
+  }
+  const why = WHY[f + '>' + t] || (allowed(f, t)
+    ? `${f} puede usar ${t}.`
+    : (ACCESS[t].length ? `A ${t} solo la pueden usar: ${ACCESS[t].join(', ')}.` : `Ninguna capa puede depender de ${t}.`));
+  if (allowed(f, t)) return { cls: 'ok', html: `<div class="vt">✔ Permitido</div><p style="margin:0">${md(why)}</p>` };
+  const rs = violations(f, t);
+  return {
+    cls: 'bad',
+    html: `<div class="vt">✘ Prohibido</div><p>${md(why)}</p><p class="small" style="margin:0">Fallaría ${rs.length > 1 ? 'en las reglas' : 'la regla'} ${rs.map(r => `<code>${r.n}</code>`).join(' y ')}. Mensaje de ArchUnit (mismo formato que el real, recortado):</p><pre class="code">${esc(rs[0].m)}</pre>`
+  };
+}
+
+/* ───────────────────────────── portada: simulador ───────────────────────────── */
+const stStatic = $('#st-static'), stNodes = $('#st-nodes'), stArrow = $('#st-arrow');
+[[104, 144], [240, 280], [354, 394], [468, 500]].forEach(([a, b]) =>
+  svgEl('path', { d: `M220 ${a + 3} L220 ${b - 3}`, class: 'down', 'marker-end': 'url(#m-down)' }, stStatic));
+svgEl('path', { d: 'M170 510 L170 548 A50 9 0 0 0 270 548 L270 510', class: 'db' }, stStatic);
+svgEl('ellipse', { cx: 220, cy: 510, rx: 50, ry: 9, class: 'db' }, stStatic);
+svgEl('text', { x: 220, y: 543, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: 'var(--ink)' }, stStatic).textContent = 'H2';
+
+for (const k of ORDER) {
+  const n = L[k];
+  const g = svgEl('g', { class: 'node ' + n.cls, tabindex: 0, role: 'button', 'data-k': k, 'aria-label': 'Capa ' + k }, stNodes);
+  svgEl('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 12 }, g);
+  svgEl('text', { x: n.x + 16, y: n.y + 28, class: 'nt' }, g).textContent = k === 'model' ? 'model ★' : k;
+  n.sub.forEach((s, i) => { svgEl('text', { x: n.x + 16, y: n.y + 50 + i * 18, class: 'ns' }, g).textContent = s; });
+  g.addEventListener('click', () => pickNode(k));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickNode(k); } });
+}
+
+function route(f, t) {
+  const a = L[f], b = L[t];
+  const ca = LEFT.includes(f) ? 'L' : 'R', cb = LEFT.includes(t) ? 'L' : 'R';
+  const cyA = a.y + a.h / 2, cyB = b.y + b.h / 2;
+  if (ca !== cb) {
+    const sx = ca === 'L' ? a.x + a.w : a.x, ex = cb === 'L' ? b.x + b.w + 2 : b.x - 2, mx = (sx + ex) / 2;
+    return `M${sx} ${cyA} C${mx} ${cyA} ${mx} ${cyB} ${ex} ${cyB}`;
+  }
+  const col = ca === 'L' ? LEFT : RIGHT;
+  if (Math.abs(col.indexOf(f) - col.indexOf(t)) === 1) {
+    const x = ca === 'L' ? 330 : 580, down = col.indexOf(t) > col.indexOf(f);
+    return down ? `M${x} ${a.y + a.h} L${x} ${b.y - 2}` : `M${x} ${a.y} L${x} ${b.y + b.h + 2}`;
+  }
+  const gx = ca === 'L' ? 436 : 632, sx = a.x + a.w;
+  return `M${sx} ${cyA} H${gx} V${cyB} H${b.x + b.w + 2}`;
+}
+
+const sim = { from: 'controller', to: 'repository', stage: 0 };
+const selFrom = $('#sim-from'), selTo = $('#sim-to');
+for (const s of [selFrom, selTo]) s.innerHTML = ORDER.map(k => `<option value="${k}">${k}</option>`).join('');
+selFrom.addEventListener('change', () => { sim.from = selFrom.value; sim.to = sim.to || selTo.value; sim.stage = 0; renderSim(); });
+selTo.addEventListener('change', () => { sim.to = selTo.value; sim.stage = 0; renderSim(); });
+
+function pickNode(k) {
+  if (sim.stage === 0) { sim.from = k; sim.to = null; sim.stage = 1; }
+  else { sim.to = k; sim.stage = 0; }
+  renderSim();
+}
+function renderSim() {
+  selFrom.value = sim.from;
+  if (sim.to) selTo.value = sim.to;
+  for (const g of $$('.node', stNodes)) {
+    g.classList.toggle('from', g.dataset.k === sim.from);
+    g.classList.toggle('to', g.dataset.k === sim.to);
+    g.style.removeProperty('--vc');
+  }
+  const box = $('#verdict');
+  if (!sim.to) {
+    stArrow.setAttribute('hidden', '');
+    box.className = 'verdict info';
+    box.innerHTML = `<div class="vt">Desde ${esc(sim.from)}…</div><p style="margin:0">Ahora pulsa la capa a la que <b>${esc(sim.from)}</b> quiere llamar.</p>`;
+    return;
+  }
+  const v = verdict(sim.from, sim.to);
+  box.className = 'verdict ' + v.cls;
+  box.innerHTML = v.html;
+  if (sim.from === sim.to) { stArrow.setAttribute('hidden', ''); return; }
+  const ok = v.cls === 'ok';
+  stArrow.removeAttribute('hidden');
+  stArrow.setAttribute('d', route(sim.from, sim.to));
+  stArrow.setAttribute('stroke', ok ? 'var(--ok)' : 'var(--bad)');
+  stArrow.setAttribute('marker-end', ok ? 'url(#m-ok)' : 'url(#m-bad)');
+  stArrow.setAttribute('class', 'flow');
+  const toNode = $(`.node[data-k="${sim.to}"]`, stNodes);
+  if (toNode) toNode.style.setProperty('--vc', ok ? 'var(--ok)' : 'var(--bad)');
+}
+const PRESETS = [
+  ['controller', 'repository', 'El atajo: controller → repository'],
+  ['controller', 'service', 'Lo normal: controller → service'],
+  ['service', 'model', 'service → model'],
+  ['controller', 'entity', 'Devolver la entity'],
+  ['entity', 'model', 'Reglas en la entity'],
+  ['model', 'entity', 'El model con JPA'],
+  ['repository', 'service', 'Hacia arriba']
+];
+$('#presets').innerHTML = PRESETS.map((p, i) => `<button class="btn" type="button" data-p="${i}">${esc(p[2])}</button>`).join('');
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  const [f, t] = PRESETS[+b.dataset.p];
+  Object.assign(sim, { from: f, to: t, stage: 0 });
+  renderSim();
+});
+renderSim();
+
+/* ───────────────────────────── petición paso a paso ───────────────────────────── */
+const LANES = [
+  { n: 'Cliente', cls: 'LX', a: [['cli', 'Cliente HTTP', 'curl, Postman, el front']] },
+  { n: 'controller', cls: 'L1', a: [['val', 'Bean Validation', '@Valid en el DTO'], ['ctl', 'OrderController', '@RestController'], ['geh', 'GlobalExceptionHandler', 'excepción → HTTP']] },
+  { n: 'service', cls: 'L2', a: [['tx', 'Transacción', '@Transactional o TransactionTemplate'], ['svc', 'OrderService', 'orquesta'], ['ntf', 'NotificationService', 'aviso al cliente']] },
+  { n: 'model · mapper', cls: 'LM', a: [['map', 'OrderMapper', 'copia datos'], ['ord', 'Order', 'las reglas'], ['itm', 'OrderItem', 'cantidad y precio']] },
+  { n: 'repository · entity', cls: 'L3', a: [['repo', 'OrderRepository', 'interfaz · JpaOrderRepository'], ['emap', 'OrderEntityMapper', 'fila ⇄ model'], ['ent', 'OrderEntity', 'la fila']] },
+  { n: 'Base de datos', cls: 'L4', a: [['db', 'H2', 'orders · order_items']] }
+];
+$('#lanes').innerHTML = LANES.map(l => `<div class="lane ${l.cls}"><h4>${esc(l.n)}</h4>${l.a.map(([id, n, s]) => `<div class="actor" id="ac-${id}">${esc(n).replace(/([a-z])([A-Z])/g, '$1<wbr>$2')}<small>${esc(s)}</small></div>`).join('')}</div>`).join('');
+
+const ID = '7f3c9a2e-5b1d-4c8e-9f20-1a2b3c4d5e6f';
+const S = {
+  req: { a: 'cli', t: 'El cliente pide confirmar', d: 'Una petición sin cuerpo: el id va en la ruta.', l: 'http', c: `POST /api/orders/${ID}/confirm` },
+  ctl: { a: 'ctl', t: 'Spring MVC llama al controller', d: 'El `DispatcherServlet` encuentra el método y convierte el texto de la ruta en un `UUID`. Si no fuera un UUID respondería 400 sin entrar.', c: '@PostMapping("/{id}/confirm")\npublic OrderResponse confirmOrder(@PathVariable UUID id) {\n    return orderService.confirmOrder(id);   // la interfaz, no la implementación\n}' },
+  tx: { a: 'tx', t: 'Empieza la transacción', d: '`confirmOrder` abre la transacción con `transaction.execute(...)` (`TransactionTemplate`). Lo que pase dentro del bloque se guarda junto al cerrarlo; así el aviso puede ir después del commit.', c: 'Order order = transaction.execute(status -> {   // empieza la transacción\n    … cargar, confirmar, guardar …\n});                                             // ← aquí se hace el commit' },
+  find: { a: 'repo', t: 'Cargar la orden', d: '`load(id)` le pide la orden a la interfaz `OrderRepository`. El service no sabe que detrás está `JpaOrderRepository` ni que la consulta la escribe Spring Data.', c: 'Order loaded = load(id);\n\nprivate Order load(UUID id) {\n    return orderRepository.findById(new OrderId(id))   // aquí: devuelve un Order\n            .orElseThrow(() -> new OrderNotFoundException(id));\n}' },
+  toModel: { a: 'emap', t: 'De fila a model', d: 'Dentro de `JpaOrderRepository`, `OrderEntityMapper.toModel` construye un `Order` con `Order.restore(...)`. La entity no sale de `repository/jpa`: el service recibe el model.', c: 'static Order toModel(OrderEntity entity) {\n    return Order.restore(\n            new OrderId(entity.getId()),\n            entity.getCustomerId(),\n            /* líneas */,\n            OrderStatus.valueOf(entity.getStatus()),\n            entity.getCreatedAt(),\n            entity.getVersion());   // la versión leída viaja con la orden\n}' }
+};
+const sel = st => `SELECT id, customer_id, status, created_at FROM orders WHERE id = '${ID.slice(0, 8)}…'\nSELECT product_id, product_name, quantity, unit_price FROM order_items WHERE order_id = '${ID.slice(0, 8)}…'\n\n-- → OrderEntity(status = '${st}', 2 líneas)`;
+const rollback = d => ({ a: 'tx', e: 1, t: 'Rollback', d, c: '// la excepción sale sin capturar\n// → Spring deshace la transacción (rollback)\n// → nada se guarda, nadie es avisado' });
+const SCEN = {
+  ok: {
+    label: 'Confirmar · 200', steps: [
+      S.req, S.ctl, S.tx, S.find,
+      { a: 'db', t: 'H2 devuelve la orden', d: 'Dos consultas: la orden y sus líneas (`FetchType.EAGER`). Llega una `OrderEntity` con `status = "PENDING"`.', l: 'sql', c: sel('PENDING') },
+      S.toModel,
+      { a: 'ord', t: 'La regla la aplica el model', d: '`order.confirm()` pregunta a `OrderStatus` si PENDING → CONFIRMED está permitido. Lo está y el estado cambia. En el service no hay ningún `if`.', c: 'public void confirm() {\n    changeStatusTo(OrderStatus.CONFIRMED);\n}\n\nprivate void changeStatusTo(OrderStatus target) {\n    if (!status.canTransitionTo(target)) {\n        throw new InvalidOrderStateException(id.value(), status.name(), target.name());\n    }\n    status = target;      // PENDING → CONFIRMED ✔\n}' },
+      { a: 'ent', t: 'Guardar: de model a fila', d: 'El service llama a `orderRepository.save(loaded)`. `JpaOrderRepository` crea con `OrderEntityMapper.toEntity` una `OrderEntity` con el mismo id y la misma versión, y Spring Data la actualiza. Todavía dentro del bloque: el SQL sale al hacer commit.', c: '// OrderService\norderRepository.save(loaded);                  // aún sin commit\n\n// JpaOrderRepository\npublic void save(Order order) {\n    jpa.save(OrderEntityMapper.toEntity(order));\n}' },
+      { a: 'db', t: 'Commit', d: 'Se cierra el bloque `transaction.execute`: Spring hace commit y Hibernate escribe el cambio. Si el commit fallara, la excepción saldría aquí y el aviso del paso siguiente no se ejecutaría.', l: 'sql', c: `UPDATE orders SET customer_id = ?, status = 'CONFIRMED', created_at = ? WHERE id = ?` },
+      { a: 'ntf', t: 'Avisar al cliente', d: 'La orden ya está guardada; ahora sí se avisa. Hoy escribe en `logs/orders.log`; mañana puede enviar un email sin tocar `OrderService`. Si el aviso fallara, se registra el error y la orden sigue confirmada.', l: 'plain', c: `INFO  … NotificationServiceImpl - [NOTIFICACION] Para el cliente customer-42:\ntu orden ${ID} fue CONFIRMADA. Total: 170.50` },
+      { a: 'cli', t: '200 OK', d: 'Antes de salir del service, `OrderMapper.toResponse(order)` convirtió el model en DTO. El controller lo devuelve y Jackson lo escribe.', l: 'json', c: `{\n  "id": "${ID}",\n  "customerId": "customer-42",\n  "status": "CONFIRMED",\n  "items": [ … ],\n  "total": 170.50\n}` }
+    ]
+  },
+  again: {
+    label: 'Confirmar otra vez · 409', steps: [
+      S.req, S.ctl, S.tx, S.find,
+      { a: 'db', t: 'H2 devuelve la orden', d: 'Esta vez la fila ya dice `status = "CONFIRMED"`.', l: 'sql', c: sel('CONFIRMED') },
+      S.toModel,
+      { a: 'ord', e: 1, t: 'El model dice que no', d: 'CONFIRMED → CONFIRMED no está permitido: `Order` lanza `InvalidOrderStateException`. El service no la captura.', c: 'private void changeStatusTo(OrderStatus target) {\n    if (!status.canTransitionTo(target)) {     // CONFIRMED → CONFIRMED ✘\n        throw new InvalidOrderStateException(id.value(), status.name(), target.name());\n    }\n    status = target;\n}' },
+      rollback('La excepción sale del bloque `transaction.execute`: Spring deshace la transacción. No se guarda nada y `NotificationService` nunca se llama.'),
+      { a: 'geh', e: 1, t: 'La excepción se convierte en 409', d: 'El model no sabe qué es un 409: lo decide `GlobalExceptionHandler`, en la capa controller.', c: '@ExceptionHandler(InvalidOrderStateException.class)\npublic ProblemDetail handleInvalidState(InvalidOrderStateException ex) {\n    ProblemDetail problem = problem(HttpStatus.CONFLICT, "Cambio de estado no permitido", ex.getMessage());\n    problem.setProperty("currentStatus", ex.currentStatus());\n    problem.setProperty("targetStatus", ex.targetStatus());\n    return problem;\n}' },
+      { a: 'cli', e: 1, t: '409 Conflict', d: 'Un `ProblemDetail` (RFC 9457) con el estado actual y el pedido.', l: 'json', c: `{\n  "title": "Cambio de estado no permitido",\n  "status": 409,\n  "detail": "La orden ${ID} no puede pasar de CONFIRMED a CONFIRMED",\n  "currentStatus": "CONFIRMED",\n  "targetStatus": "CONFIRMED"\n}` }
+    ]
+  },
+  missing: {
+    label: 'No existe · 404', steps: [
+      { ...S.req, c: 'GET /api/orders/00000000-0000-0000-0000-000000000000', t: 'El cliente pide una orden', d: 'Un id con formato válido, pero que no existe.' },
+      { ...S.ctl, c: '@GetMapping("/{id}")\npublic OrderResponse getOrder(@PathVariable UUID id) {\n    return orderService.getOrder(id);\n}' },
+      { ...S.tx, c: '@Override\n@Transactional(readOnly = true)     // solo lectura\npublic OrderResponse getOrder(UUID id) {\n    return OrderMapper.toResponse(load(id));\n}', d: 'Las consultas usan una transacción de solo lectura.' },
+      { ...S.find, c: S.find.c.replace('Order loaded = load(id);', 'return OrderMapper.toResponse(load(id));') },
+      { a: 'db', t: 'H2 no encuentra nada', d: 'Cero filas: el repository devuelve `Optional.empty()`.', l: 'sql', c: `SELECT id, customer_id, status, created_at FROM orders WHERE id = '00000000…'\n\n-- → 0 filas` },
+      { a: 'svc', e: 1, t: 'El service lanza OrderNotFoundException', d: 'No es una regla de negocio rota: simplemente no está. Por eso no hereda de `BusinessException`.', c: '.orElseThrow(() -> new OrderNotFoundException(id));' },
+      { a: 'geh', e: 1, t: 'La excepción se convierte en 404', c: '@ExceptionHandler(OrderNotFoundException.class)\npublic ProblemDetail handleNotFound(OrderNotFoundException ex) {\n    ProblemDetail problem = problem(HttpStatus.NOT_FOUND, "Orden no encontrada", ex.getMessage());\n    problem.setProperty("orderId", ex.orderId());\n    return problem;\n}', d: 'Mismo handler para todos los endpoints.' },
+      { a: 'cli', e: 1, t: '404 Not Found', d: 'Con el id buscado, para que el cliente sepa cuál falló.', l: 'json', c: '{\n  "title": "Orden no encontrada",\n  "status": 404,\n  "detail": "No existe la orden 00000000-0000-0000-0000-000000000000",\n  "orderId": "00000000-0000-0000-0000-000000000000"\n}' }
+    ]
+  },
+  bad: {
+    label: 'Faltan campos · 400', steps: [
+      { a: 'cli', t: 'El cliente crea una orden incompleta', d: 'Sin `customerId`, y la línea sin `productId` ni `quantity`.', l: 'http', c: 'POST /api/orders\nContent-Type: application/json\n\n{ "customerId": "", "items": [ { "productName": "Teclado", "unitPrice": 5 } ] }' },
+      { a: 'val', e: 1, t: 'Bean Validation lo para en la puerta', d: 'Antes de ejecutar el método, Spring valida `@Valid CreateOrderRequest`. Fallan tres campos: `MethodArgumentNotValidException`.', c: 'public record OrderItemRequest(\n        @NotBlank(message = "es obligatorio") String productId,\n        @NotBlank(message = "es obligatorio") String productName,\n        @NotNull(message = "es obligatorio") Integer quantity,\n        @NotNull(message = "es obligatorio") BigDecimal unitPrice) {\n}' },
+      { a: 'geh', e: 1, t: 'Un error por campo', d: 'El handler recorre los errores y devuelve un mapa campo → mensaje.', c: 'Map<String, String> errors = new LinkedHashMap<>();\nex.getBindingResult().getFieldErrors()\n        .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));\nproblem.setProperty("errors", errors);' },
+      { a: 'cli', e: 1, t: '400 Bad Request', d: 'El service, el model y la base de datos ni se enteraron.', l: 'json', c: '{\n  "title": "Petición inválida",\n  "status": 400,\n  "errors": {\n    "items[0].productId": "es obligatorio",\n    "items[0].quantity": "es obligatorio",\n    "customerId": "es obligatorio"\n  }\n}' }
+    ]
+  },
+  rule: {
+    label: 'Cantidad 0 · 422', steps: [
+      { a: 'cli', t: 'El cliente crea una orden con cantidad 0', d: 'Todos los campos llegan. El problema es el valor.', l: 'http', c: 'POST /api/orders\nContent-Type: application/json\n\n{ "customerId": "customer-1",\n  "items": [ { "productId": "SKU-1", "productName": "Teclado", "quantity": 0, "unitPrice": 10 } ] }' },
+      { a: 'val', t: 'El formato es correcto', d: '`@NotNull` comprueba que `quantity` llegue, no que tenga sentido. Eso es negocio y no se repite aquí.', c: '@NotNull(message = "es obligatorio") Integer quantity    // llegó: 0 ✔' },
+      { a: 'ctl', t: 'El controller llama al service', c: '@PostMapping\npublic ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {\n    OrderResponse created = orderService.createOrder(request);\n    …\n}', d: 'Igual que en cualquier creación.' },
+      { a: 'svc', t: 'El service convierte las líneas', d: 'Empieza la transacción y `OrderMapper.toItems` construye un `OrderItem` por línea.', c: 'Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);\nOrder order = Order.create(request.customerId(), OrderMapper.toItems(request.items()), now);' },
+      { a: 'itm', e: 1, t: 'OrderItem rechaza la cantidad', d: 'La regla vive en el constructor: es imposible que exista un `OrderItem` con cantidad 0.', c: 'public OrderItem {\n    …\n    if (quantity <= 0) {\n        throw new BusinessException("La cantidad debe ser mayor que cero (producto " + productId + ")");\n    }\n}' },
+      rollback('No llegó a guardarse nada, pero la transacción se cierra con rollback igualmente.'),
+      { a: 'geh', e: 1, t: 'La excepción se convierte en 422', d: 'Cualquier `BusinessException` es un 422.', c: '@ExceptionHandler(BusinessException.class)\npublic ProblemDetail handleBusinessRule(BusinessException ex) {\n    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Regla de negocio violada", ex.getMessage());\n}' },
+      { a: 'cli', e: 1, t: '422 Unprocessable Content', d: 'El JSON era correcto; lo que no tenía sentido era la orden.', l: 'json', c: '{\n  "title": "Regla de negocio violada",\n  "status": 422,\n  "detail": "La cantidad debe ser mayor que cero (producto SKU-1)"\n}' }
+    ]
+  }
+};
+const P = { sc: 'ok', i: 0, timer: null };
+$('#p-scen').innerHTML = Object.entries(SCEN).map(([k, s]) => `<button class="btn" type="button" role="radio" data-sc="${k}">${esc(s.label)}</button>`).join('');
+$('#p-scen').addEventListener('click', e => {
+  const b = e.target.closest('[data-sc]');
+  if (!b) return;
+  stopPlay(); P.sc = b.dataset.sc; P.i = 0; renderStep();
+});
+$('#p-prev').addEventListener('click', () => { stopPlay(); if (P.i > 0) { P.i--; renderStep(); } });
+$('#p-next').addEventListener('click', () => { stopPlay(); next(); });
+$('#p-play').addEventListener('click', () => {
+  if (P.timer) { stopPlay(); return; }
+  if (P.i >= SCEN[P.sc].steps.length - 1) P.i = 0;
+  renderStep();
+  P.timer = setInterval(() => { if (!next()) stopPlay(); }, 2600);
+  $('#p-play').textContent = '❚❚ Pausa';
+});
+$('#p-dots').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]');
+  if (!b) return;
+  stopPlay(); P.i = +b.dataset.i; renderStep();
+});
+function next() { const n = SCEN[P.sc].steps.length; if (P.i < n - 1) { P.i++; renderStep(); return true; } return false; }
+function stopPlay() { clearInterval(P.timer); P.timer = null; $('#p-play').textContent = '▶ Reproducir'; }
+function renderStep() {
+  const sc = SCEN[P.sc], st = sc.steps[P.i];
+  for (const b of $$('[data-sc]', $('#p-scen'))) b.setAttribute('aria-checked', b.dataset.sc === P.sc);
+  const used = new Set(sc.steps.map(s => s.a));
+  for (const a of $$('.actor')) {
+    const id = a.id.slice(3);
+    a.classList.toggle('on', id === st.a);
+    a.classList.toggle('err', id === st.a && !!st.e);
+    a.classList.toggle('dim', !used.has(id));
+  }
+  $('#p-count').textContent = `Paso ${P.i + 1} de ${sc.steps.length}`;
+  $('#p-title').textContent = st.t;
+  $('#p-text').innerHTML = md(st.d || '');
+  $('#p-code').innerHTML = hl(st.c, st.l || 'java');
+  $('#p-dots').innerHTML = sc.steps.map((s, i) => `<li><button type="button" data-i="${i}" class="${s.e ? 'err' : ''}" ${i === P.i ? 'aria-current="step"' : ''} aria-label="Paso ${i + 1}: ${esc(s.t)}">${i + 1}</button></li>`).join('');
+  $('#p-prev').disabled = P.i === 0;
+  $('#p-next').disabled = P.i === sc.steps.length - 1;
+}
+renderStep();
+
+/* ───────────────────────────── laboratorio model vs entity ───────────────────────────── */
+const OID = 'd114b580-4e78-46f0-97ba-2da73be8e5b6';
+const CAN = { PENDING: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['CANCELLED'], CANCELLED: [] };
+const LAB = { mode: 'model', status: 'PENDING', q1: 2, flash: [] };
+const money = n => n.toFixed(2);
+const lines = () => [{ id: 'SKU-1', name: 'Teclado', q: LAB.q1, p: 10 }, { id: 'SKU-2', name: 'Monitor', q: 1, p: 150.5 }];
+const total = () => lines().reduce((s, l) => s + l.q * l.p, 0);
+function setLog(cls, html) { const b = $('#l-log'); b.className = 'lablog ' + cls; b.innerHTML = html; }
+function labReset(msg) {
+  Object.assign(LAB, { status: 'PENDING', q1: 2, flash: [] });
+  renderLab();
+  setLog('', msg || (LAB.mode === 'model'
+    ? md('Modo **con model**. Prueba `order.confirm()` dos veces seguidas, o baja la cantidad del teclado a 0.')
+    : md('Modo **solo entity con setters**. No hay `Order`: cualquiera puede llamar a `setStatus` o `setQuantity`. Prueba a cancelar y luego volver a PENDING.')));
+}
+function renderLab() {
+  for (const b of $$('[data-mode]')) b.setAttribute('aria-checked', b.dataset.mode === LAB.mode);
+  const ls = lines();
+  $('#l-json').innerHTML = hl(JSON.stringify({
+    id: OID, customerId: 'customer-42', status: LAB.status,
+    items: ls.map(l => ({ productId: l.id, quantity: l.q, unitPrice: +money(l.p), subtotal: +money(l.q * l.p) })),
+    total: +money(total())
+  }, null, 2).replace(/"(unitPrice|subtotal|total)": (\d+)(?:\.(\d+))?/g, (m, k, a, b) => `"${k}": ${a}.${(b || '').padEnd(2, '0')}`), 'json');
+  const mid = $('#l-mid');
+  const anemic = LAB.mode === 'anemic';
+  mid.className = 'pane ' + (anemic ? 'L4' : 'LM');
+  $('#l-midh').innerHTML = anemic ? 'entity · OrderEntity con setters <span>sin model</span>' : 'model · Order <span>las reglas</span>';
+  const qtyLabel = anemic ? 'item.setQuantity(…)' : 'new OrderItem(…, cantidad, …)';
+  $('#l-model').innerHTML = `
+    <span class="ostatus st-${LAB.status}">${LAB.status}</span>
+    <div style="margin-top:10px">
+      <div class="oline"><span>Teclado × <b>${LAB.q1}</b><br><small class="mute">${esc(qtyLabel)}</small></span>
+        <span class="stepper"><button type="button" data-q="-1" aria-label="Menos teclados">−</button><output>${LAB.q1}</output><button type="button" data-q="1" aria-label="Más teclados">+</button></span></div>
+      <div class="oline"><span>Monitor × 1</span><span>150.50</span></div>
+      <div class="ototal"><span>${anemic ? 'total (calculado fuera)' : 'order.total()'}</span><span>${money(total())}</span></div>
+    </div>
+    <div class="acts">${anemic
+      ? ['PENDING', 'CONFIRMED', 'CANCELLED'].map(s => `<button class="btn code" type="button" data-set="${s}">entity.setStatus("${s}")</button>`).join('')
+      : '<button class="btn code" type="button" data-act="confirm">order.confirm()</button><button class="btn code" type="button" data-act="cancel">order.cancel()</button>'}
+      <button class="btn" type="button" data-reset>Reiniciar</button>
+    </div>
+    ${anemic ? '' : '<p class="small mute" style="margin:10px 0 0">En la API las líneas se fijan al crear la orden; el + y el − sirven para probar la regla de <code>OrderItem</code>.</p>'}`;
+  const f = k => LAB.flash.includes(k) ? ' class="flash"' : '';
+  $('#l-db').innerHTML = `
+    <div class="scroll"><table class="dbt"><caption>orders</caption>
+      <thead><tr><th>id</th><th>customer_id</th><th>status</th></tr></thead>
+      <tbody><tr><td>d114b580…</td><td>customer-42</td><td${f('status')}>'${LAB.status}'</td></tr></tbody></table></div>
+    <div class="scroll"><table class="dbt"><caption>order_items</caption>
+      <thead><tr><th>line</th><th>product_id</th><th>quantity</th><th>unit_price</th></tr></thead>
+      <tbody>${ls.map((l, i) => `<tr><td>${i}</td><td>${l.id}</td><td${i === 0 ? f('q1') : ''}>${l.q}</td><td>${money(l.p)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small mute" style="margin:0">Solo columnas. ${anemic ? 'Aquí la entity también es «la orden», y no protege nada.' : 'Las escribe <code>JpaOrderRepository</code> con lo que le da <code>OrderEntityMapper.toEntity(order)</code>.'}</p>`;
+  LAB.flash = [];
+}
+$('#lab').addEventListener('click', e => {
+  const m = e.target.closest('[data-mode]');
+  if (m) { LAB.mode = m.dataset.mode; labReset(); return; }
+  if (e.target.closest('[data-reset]')) { labReset(); return; }
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    const target = act.dataset.act === 'confirm' ? 'CONFIRMED' : 'CANCELLED', from = LAB.status;
+    if (CAN[from].includes(target)) {
+      LAB.status = target; LAB.flash = ['status']; renderLab();
+      setLog('ok', md(`**✔ order.${act.dataset.act}()**: ${from} → ${target}. El service guarda con \`orderRepository.save(order)\` →\`UPDATE orders SET status = '${target}'\`. Respuesta: 200.`));
+    } else {
+      setLog('bad', md(`**✘ InvalidOrderStateException**: la orden no puede pasar de ${from} a ${target}. Rollback: la tabla no cambia. \`GlobalExceptionHandler\` responde 409.`));
+    }
+    return;
+  }
+  const set = e.target.closest('[data-set]');
+  if (set) {
+    const from = LAB.status, to = set.dataset.set;
+    LAB.status = to; LAB.flash = ['status']; renderLab();
+    if (from === to) setLog('warn', md(`\`setStatus("${to}")\` no cambió nada, y nadie avisó de que la orden ya estaba en ${to}. Con el model sería un 409.`));
+    else if (CAN[from].includes(to)) setLog('warn', md(`Guardado: ${from} → ${to}. Esta vez el cambio era válido, pero **nada lo comprobó**: dependía de que quien llama se acordara de la regla.`));
+    else setLog('bad', md(`**⚠ Nadie lo impidió**: ${from} → ${to} no debería existir y ya está en la tabla. Con el model, \`Order\` habría lanzado \`InvalidOrderStateException\` (409).`));
+    return;
+  }
+  const q = e.target.closest('[data-q]');
+  if (q) {
+    const nq = Math.max(0, Math.min(9, LAB.q1 + +q.dataset.q));
+    if (nq === LAB.q1) return;
+    if (LAB.mode === 'model' && nq <= 0) {
+      setLog('bad', md('**✘ BusinessException**: «La cantidad debe ser mayor que cero (producto SKU-1)». `OrderItem` no se llega a construir y la tabla no cambia. Respuesta: 422.'));
+      return;
+    }
+    LAB.q1 = nq; LAB.flash = ['q1']; renderLab();
+    if (LAB.mode === 'anemic' && nq === 0) setLog('bad', md('**⚠ Guardada una línea con cantidad 0**: subtotal 0.00 y nadie se quejó. Con el model, `OrderItem` la habría rechazado (422).'));
+    else setLog('ok', md(`${LAB.mode === 'model' ? '`new OrderItem("SKU-1", "Teclado", ' + nq + ', 10.00)` ✔' : '`item.setQuantity(' + nq + ')`'}: subtotal ${money(nq * 10)}, total ${money(total())}.`));
+  }
+});
+labReset();
+
+/* ───────────────────────────── matriz de reglas ───────────────────────────── */
+$('#mx').innerHTML = `<thead><tr><th scope="col"><span class="small">desde ↓ · hacia →</span></th>${ORDER.map(k => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody>${ORDER.map(f => `<tr><th scope="row"><span class="chip ${L[f].cls}">${f}</span></th>${ORDER.map(t => {
+  const s = f === t ? ['s', '='] : allowed(f, t) ? ['y', '✓'] : ['n', '✗'];
+  const label = f === t ? 'misma capa' : allowed(f, t) ? 'permitido' : 'prohibido';
+  return `<td><button type="button" class="${s[0]}" data-f="${f}" data-t="${t}" aria-pressed="false" aria-label="${f} → ${t}: ${label}">${s[1]}</button></td>`;
+}).join('')}</tr>`).join('')}</tbody>`;
+$('#mx').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]');
+  if (!b) return;
+  for (const x of $$('#mx button')) x.setAttribute('aria-pressed', x === b);
+  const v = verdict(b.dataset.f, b.dataset.t);
+  const box = $('#mxv');
+  box.className = 'verdict mxv ' + v.cls;
+  box.innerHTML = `<p class="small mute" style="margin:0 0 6px"><b>${b.dataset.f}</b> → <b>${b.dataset.t}</b></p>` + v.html;
+});
+$('#violation').textContent = `Architecture Violation [Priority: MEDIUM] - Rule 'no classes that reside in a package '..controller..'
+should depend on classes that reside in any package ['..repository..', '..entity..', '..model..'],
+because el controller habla con el service y con DTOs; el resto está detrás del service' was violated (3 times):
+Constructor <com.example.orders.controller.ShortcutController.<init>(com.example.orders.repository.OrderRepository)>
+    has parameter of type <com.example.orders.repository.OrderRepository> in (ShortcutController.java:0)
+Field <com.example.orders.controller.ShortcutController.orderRepository>
+    has type <com.example.orders.repository.OrderRepository> in (ShortcutController.java:0)
+Method <com.example.orders.controller.ShortcutController.count()>
+    calls method <com.example.orders.repository.OrderRepository.count()> in (ShortcutController.java:18)`;
+
+/* ───────────────────────────── explorador ───────────────────────────── */
+const KCLS = { controller: 'L1', service: 'L2', repository: 'L3', entity: 'L4', model: 'LM' };
+const F = (p, k, w, u, b, t) => ({ p, k, w, u, b, t });
+const FILES = [
+  F('LayeredArchitectureTutorialApplication.java', 'raíz', 'Arranque de Spring Boot. Vive en el paquete raíz para que el escaneo de componentes encuentre todas las capas.', '—', 'La JVM', '`OrderFlowIntegrationTest` (levanta todo)'),
+  F('controller/OrderController.java', 'controller', 'Los cinco endpoints de `/api/orders`. Traduce HTTP a una llamada al service y nada más.', '`OrderService`, `CreateOrderRequest`, `OrderResponse`', 'Spring MVC', '`OrderControllerTest`, `OrderFlowIntegrationTest`'),
+  F('controller/GlobalExceptionHandler.java', 'controller', 'Convierte cada excepción en su código HTTP con `ProblemDetail`: 400, 404, 409 (estado no permitido o cambio concurrente), 422 y 500.', '`BusinessException`, `InvalidOrderStateException`, `OrderNotFoundException`, `OptimisticLockingFailureException`', 'Spring MVC', '`OrderControllerTest`'),
+  F('dto/CreateOrderRequest.java', 'dto', 'El JSON de `POST /api/orders`. Solo comprueba que los campos lleguen.', '`OrderItemRequest`', '`OrderController`, `OrderService`, `OrderMapper`, `DemoDataLoader`', '`OrderControllerTest`'),
+  F('dto/OrderItemRequest.java', 'dto', 'Cada línea del JSON de entrada. `Integer` y no `int` para distinguir «falta» de «0».', '—', '`CreateOrderRequest`, `OrderMapper`', '`OrderMapperTest`'),
+  F('dto/OrderResponse.java', 'dto', 'El JSON que devuelve la API: el contrato con los clientes.', '`OrderItemResponse`', '`OrderController`, `OrderService`, `OrderMapper`', '`OrderControllerTest`'),
+  F('dto/OrderItemResponse.java', 'dto', 'Cada línea de la respuesta, con su subtotal calculado por el model.', '—', '`OrderResponse`, `OrderMapper`', '`OrderMapperTest`'),
+  F('service/NotificationService.java', 'service', 'La interfaz del aviso al cliente.', '`Order`', '`OrderService`', '`OrderServiceTest` y `NotificationAfterCommitIntegrationTest` (como mock)'),
+  F('service/OrderService.java', 'service', 'Una clase con `@Service`, sin interfaz (solo hay una implementación). Orquesta: cargar → regla del model → guardar → commit → avisar → DTO. Crear y consultar usan `@Transactional`; confirmar y cancelar, `TransactionTemplate`, para avisar después del commit.', '`OrderRepository`, `NotificationService`, `PlatformTransactionManager`, `OrderMapper`, `Order`, `OrderNotFoundException`', '`OrderController`, `DemoDataLoader`', '`OrderServiceTest`, `NotificationAfterCommitIntegrationTest`, `OrderControllerTest` (como mock)'),
+  F('service/impl/NotificationServiceImpl.java', 'service', 'Escribe el aviso en `logs/orders.log`. Para enviar emails se cambia solo esta clase.', '`Order`', '`OrderService` (por la interfaz)', '`OrderFlowIntegrationTest`'),
+  F('model/Order.java', 'model', 'La orden con sus reglas: `create`, `confirm`, `cancel`, `total`. Sin setters y sin anotaciones.', '`OrderItem`, `OrderId`, `OrderStatus`, `Money`, excepciones', '`OrderService`, `OrderMapper`, `NotificationService`', '`OrderTest`'),
+  F('model/OrderItem.java', 'model', 'Una línea: cantidad mayor que cero, precio mayor que cero, producto con id y nombre.', '`Money`, `BusinessException`', '`Order`, `OrderMapper`', '`OrderItemTest`'),
+  F('model/Money.java', 'model', 'Dinero inmutable, nunca negativo y siempre con dos decimales.', '`BusinessException`', '`OrderItem`, `Order`, `OrderMapper`', '`MoneyTest`'),
+  F('model/OrderStatus.java', 'model', '`PENDING`, `CONFIRMED`, `CANCELLED` y qué cambios están permitidos.', '—', '`Order`, `OrderMapper`', '`OrderStatusTest`'),
+  F('model/OrderId.java', 'model', 'El id de la orden, envuelto para no confundirlo con otros `UUID`.', '—', '`Order`, `OrderMapper`', '`OrderTest`'),
+  F('exception/BusinessException.java', 'exception', 'Regla de negocio rota → 422.', '—', '`Order`, `OrderItem`, `Money`, `GlobalExceptionHandler`', '`OrderTest`, `OrderControllerTest`'),
+  F('exception/InvalidOrderStateException.java', 'exception', 'Cambio de estado no permitido → 409. Guarda los estados como texto para no depender del model.', '`BusinessException`', '`Order`, `GlobalExceptionHandler`', '`OrderTest`, `OrderControllerTest`'),
+  F('exception/OrderNotFoundException.java', 'exception', 'La orden no existe → 404. No es una regla rota, así que no hereda de `BusinessException`.', '—', '`OrderService`, `GlobalExceptionHandler`', '`OrderServiceTest`'),
+  F('mapper/OrderMapper.java', 'mapper', '`toItems` y `toResponse`: copia datos entre los DTO del API y el model. No conoce la entity.', 'dto y model', '`OrderService`', '`OrderMapperTest`'),
+  F('repository/OrderRepository.java', 'repository', 'El contrato que usa el service: una interfaz de Java puro que habla en `Order` (`findById`, `findAllOldestFirst`, `save`). No sabe qué base de datos hay detrás.', '`Order`, `OrderId`', '`OrderService`; la implementa `JpaOrderRepository`', '`JpaOrderRepositoryTest`, `OrderServiceTest` (como mock)'),
+  F('repository/jpa/JpaOrderRepository.java', 'repository', 'Implementa `OrderRepository` con Spring Data JPA: convierte con `OrderEntityMapper` y delega en `SpringDataOrderRepository`. Para cambiar de base de datos se reemplaza este paquete.', '`SpringDataOrderRepository`, `OrderEntityMapper`, `Order`', '`OrderService` (por la interfaz)', '`JpaOrderRepositoryTest`'),
+  F('repository/jpa/SpringDataOrderRepository.java', 'repository', 'Interfaz de Spring Data JPA. `findAllByOrderByCreatedAtAsc`: el nombre del método es la consulta.', '`OrderEntity`', '`JpaOrderRepository`', '`SpringDataOrderRepositoryTest`'),
+  F('repository/jpa/OrderEntityMapper.java', 'repository', '`toModel` y `toEntity`: copia datos entre la fila y el model, también la versión. No es pública: fuera de `repository/jpa` nadie ve la entity.', '`OrderEntity`, `Order`', '`JpaOrderRepository`', '`OrderEntityMapperTest`'),
+  F('entity/OrderEntity.java', 'entity', 'La tabla `orders`: columnas, constructor vacío y getters. Ni una sola regla. Lleva `@Version`: Hibernate sube ese número en cada cambio y hace `UPDATE … WHERE version = ?`, así detecta si dos peticiones cambiaron la misma orden a la vez (409 a la segunda).', '`OrderItemEmbeddable`', '`SpringDataOrderRepository`, `OrderEntityMapper`', '`SpringDataOrderRepositoryTest`'),
+  F('entity/OrderItemEmbeddable.java', 'entity', 'Una fila de `order_items`. `@Embeddable` porque una línea no tiene id propio.', '—', '`OrderEntity`, `OrderEntityMapper`', '`SpringDataOrderRepositoryTest`'),
+  F('config/OpenApiConfig.java', 'config', 'Título y descripción de Swagger UI.', '—', 'Spring', '—'),
+  F('config/DemoDataLoader.java', 'config', 'Crea dos órdenes de ejemplo al arrancar usando `OrderService`, así también pasan por las reglas.', '`OrderService`, `CreateOrderRequest`', 'Spring Boot (`CommandLineRunner`)', '— (los tests lo desactivan)')
+];
+const T = (p, k, w, spring, n) => ({ p: 'test/' + p, k: 'tests', tk: k, w, spring, n });
+const TESTS = [
+  T('model/OrderTest.java', 'model', 'Creación, cambios de estado, total, líneas inmutables e igualdad por id.', 'No', 9),
+  T('model/OrderItemTest.java', 'model', 'Subtotal, cantidad, precio y producto.', 'No', 4),
+  T('model/MoneyTest.java', 'model', 'Igualdad por valor, aritmética inmutable, negativos y redondeo.', 'No', 4),
+  T('model/OrderStatusTest.java', 'model', 'La tabla completa de transiciones, parametrizada (3 × 3).', 'No', 9),
+  T('mapper/OrderMapperTest.java', 'mapper', 'DTO ⇄ model: totales en la respuesta y reglas de `OrderItem` al leer las líneas.', 'No', 2),
+  T('repository/jpa/OrderEntityMapperTest.java', 'repository', 'model → entity → model sin pérdidas, también la versión.', 'No', 3),
+  T('service/OrderServiceTest.java', 'service', 'La orquestación, con repository, aviso y transacciones simulados con Mockito. Comprueba que el aviso va después del commit y que si el commit falla no se avisa.', 'No', 8),
+  T('controller/OrderControllerTest.java', 'controller', 'HTTP ⇄ service y cada código de error, incluido el 409 por cambio concurrente (`@WebMvcTest`).', 'Solo MVC', 10),
+  T('repository/jpa/SpringDataOrderRepositoryTest.java', 'repository', 'Guardar, actualizar sin duplicar, la consulta derivada y `@Version`: sube en cada cambio y rechaza una versión vieja (`@DataJpaTest`).', 'Solo JPA + H2', 5),
+  T('repository/jpa/JpaOrderRepositoryTest.java', 'repository', 'La implementación JPA cumple el contrato `OrderRepository`: guarda un `Order` y lo devuelve igual (`@DataJpaTest`).', 'Solo JPA + H2', 3),
+  T('OrderFlowIntegrationTest.java', 'raíz', 'El ciclo de vida completo por HTTP (`@SpringBootTest`).', 'Completo', 3),
+  T('ConcurrentUpdateIntegrationTest.java', 'raíz', 'Dos peticiones cambian la misma orden a la vez: la segunda en guardar choca por `@Version` y no pisa a la primera.', 'Completo', 1),
+  T('NotificationAfterCommitIntegrationTest.java', 'raíz', 'Cuando se avisa, la transacción ya terminó; si el aviso falla, la orden sigue confirmada.', 'Completo', 2),
+  T('architecture/LayeredArchitectureTest.java', 'raíz', 'Las 18 reglas de capas con ArchUnit.', 'No', 18)
+];
+const ALL = [...FILES, ...TESTS];
+const FILTERS = ['todas', 'controller', 'dto', 'service', 'model', 'exception', 'mapper', 'repository', 'entity', 'config', 'tests'];
+const XP = { f: 'todas', q: '', cur: 'model/Order.java' };
+$('#xp-filters').innerHTML = FILTERS.map(f => `<button class="btn" type="button" data-xf="${f}">${f}</button>`).join('');
+$('#xp-filters').addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (b) { XP.f = b.dataset.xf; renderXp(); } });
+$('#xp-q').addEventListener('input', e => { XP.q = e.target.value.trim().toLowerCase(); renderXp(); });
+$('#xp-tree').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { XP.cur = b.dataset.p; renderXp(); } });
+function renderXp() {
+  for (const b of $$('[data-xf]')) b.setAttribute('aria-pressed', b.dataset.xf === XP.f);
+  const list = ALL.filter(x => (XP.f === 'todas' || x.k === XP.f) && (!XP.q || (x.p + ' ' + x.w).toLowerCase().includes(XP.q)));
+  const groups = {};
+  for (const x of list) { const dir = x.p.includes('/') ? x.p.slice(0, x.p.lastIndexOf('/') + 1) : ''; (groups[dir] ||= []).push(x); }
+  $('#xp-tree').innerHTML = list.length ? Object.entries(groups).map(([dir, xs]) => `<h4>${esc(dir.startsWith('test/') ? 'src/test/…/' + dir.slice(5) : 'src/main/…/' + dir)}</h4>${xs.map(x => {
+    const name = x.p.split('/').pop();
+    return `<button type="button" class="${KCLS[x.tk || x.k] || 'LX'}" data-p="${esc(x.p)}" aria-current="${x.p === XP.cur}">${esc(name)}</button>`;
+  }).join('')}`).join('') : '<p class="mute" style="padding:8px">Nada coincide.</p>';
+  const cur = ALL.find(x => x.p === XP.cur) || list[0];
+  if (!cur) { $('#xp-det').innerHTML = ''; return; }
+  const isTest = cur.k === 'tests';
+  const layer = isTest ? cur.tk : cur.k;
+  $('#xp-det').innerHTML = `<span class="chip ${KCLS[layer] || 'LX'}">${isTest ? 'test · ' : ''}${esc(layer)}</span>
+    <h3 style="margin-top:10px">${esc(cur.p.split('/').pop())}</h3>
+    <p class="mute small" style="margin:4px 0 0"><code>${esc(isTest ? 'src/test/java/com/example/orders/' + cur.p.slice(5) : 'src/main/java/com/example/orders/' + cur.p)}</code></p>
+    <dl>${isTest
+      ? `<dt>Qué prueba</dt><dd>${md(cur.w)}</dd><dt>¿Spring?</dt><dd>${esc(cur.spring)}</dd><dt>Tests</dt><dd>${cur.n}</dd>`
+      : `<dt>Qué hace</dt><dd>${md(cur.w)}</dd><dt>Usa</dt><dd>${md(cur.u)}</dd><dt>La usa</dt><dd>${md(cur.b)}</dd><dt>Su test</dt><dd>${md(cur.t)}</dd>`}</dl>`;
+}
+renderXp();
+
+/* ───────────────────────────── comparativa ───────────────────────────── */
+const CMP = {
+  capas: ['Capas (este)', '// OrderService: usa la interfaz OrderRepository (no sabe que hay JPA) y el mapper de DTOs\npublic OrderResponse confirmOrder(UUID id) {\n    Order order = transaction.execute(status -> {\n        Order loaded = load(id);                          // el repository ya devuelve el model\n        loaded.confirm();                                 // la regla: el model\n        orderRepository.save(loaded);\n        return loaded;\n    });                                                   // commit\n    notificationService.notifyOrderConfirmed(order);      // aviso, ya guardado\n    return OrderMapper.toResponse(order);                 // devuelve un DTO\n}'],
+  hex: ['Hexagonal', '// ConfirmOrderService: usa un puerto (interfaz del núcleo); no sabe que existe JPA\n@Override\npublic Order confirmOrder(OrderId id) {\n    Order order = orderRepository.findById(id)            // OrderRepositoryPort\n            .orElseThrow(() -> new OrderNotFoundException(id));\n    order.confirm();                                      // la regla: el dominio\n    Order saved = orderRepository.save(order);\n    orderNotification.notifyOrderConfirmed(saved);        // OrderNotificationPort\n    return saved;                                         // el controller lo mapea a DTO\n}'],
+  clean: ['Clean', '// ConfirmOrderInteractor: habla con un Gateway y entrega el resultado a un Presenter\npublic void execute(ConfirmOrderRequest request, OrderDetailsOutputBoundary presenter) {\n    Order order = orders.findById(OrderId.from(request.orderId()))   // OrderGateway\n            .orElseThrow(() -> new OrderNotFoundException(request.orderId()));\n    order.confirm();                                      // la regla: la entidad\n    orders.save(order);\n    notifier.orderConfirmed(order);\n    presenter.present(OrderDetails.from(order));          // no devuelve: presenta\n}']
+};
+let cmpCur = 'capas';
+$('#cmp-tabs').innerHTML = Object.entries(CMP).map(([k, v]) => `<button class="btn" type="button" role="tab" data-cmp="${k}">${esc(v[0])}</button>`).join('');
+$('#cmp-tabs').addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) { cmpCur = b.dataset.cmp; renderCmp(); } });
+function renderCmp() {
+  for (const b of $$('[data-cmp]')) b.setAttribute('aria-selected', b.dataset.cmp === cmpCur);
+  $('#cmp-code').innerHTML = hl(CMP[cmpCur][1]);
+}
+renderCmp();
+
+const SCN = [
+  { t: 'Nueva regla: no confirmar órdenes de más de 10 000', capas: ['`model/Order.java`', 'su test, `OrderTest`'], hex: ['`domain/model/Order.java`', 'su test'], clean: ['`entities/Order.java`', 'su test'], v: 'Igual en las tres: la regla vive en el model. Por eso merece la pena tenerlo aunque elijas capas.' },
+  { t: 'Cambiar JPA por MongoDB', capas: ['`entity/*` pasan a ser documentos', '`repository/OrderRepository` (`MongoRepository`)', '`mapper/OrderMapper`', '`service/OrderService`: usa `OrderEntity` y el repository'], hex: ['Un adaptador nuevo en `infrastructure/…/persistence` que implementa `OrderRepositoryPort`', 'El núcleo no cambia'], clean: ['Un almacén nuevo en `frameworks/persistence` que implementa `OrderRecordStore`', 'Los anillos 1, 2 y 3 no cambian'], v: 'Aquí está la diferencia de verdad: en capas el service depende de la tecnología de persistencia. En hexagonal y Clean, no.' },
+  { t: 'Enviar emails en vez de escribir en el log', capas: ['`service/impl/NotificationServiceImpl` (o otra implementación de `NotificationService`)'], hex: ['Un adaptador nuevo que implementa `OrderNotificationPort`'], clean: ['Un `MessageSender` nuevo en `frameworks/messaging`'], v: 'Una clase en las tres: las tres tienen una interfaz delante del aviso.' },
+  { t: 'Recibir órdenes desde Kafka además de REST', capas: ['Un listener nuevo que llama a `OrderService`', 'El service recibe `CreateOrderRequest`, un DTO pensado para la web: o lo reutilizas o añades otro método'], hex: ['Un adaptador de entrada nuevo que llama a `CreateOrderUseCase` con un `CreateOrderCommand`', 'El núcleo no cambia'], clean: ['Un Controller nuevo en `adapters` y el listener en `frameworks`', 'El Interactor no cambia'], v: 'Con varios canales de entrada empieza a compensar que el núcleo tenga su propio idioma (Command, Request Model).' }
+];
+let scnCur = 0;
+$('#sc-opts').innerHTML = SCN.map((s, i) => `<button class="btn" type="button" role="radio" data-scn="${i}">${esc(s.t)}</button>`).join('');
+$('#sc-opts').addEventListener('click', e => { const b = e.target.closest('[data-scn]'); if (b) { scnCur = +b.dataset.scn; renderScn(); } });
+function renderScn() {
+  for (const b of $$('[data-scn]')) b.setAttribute('aria-checked', +b.dataset.scn === scnCur);
+  const s = SCN[scnCur];
+  $('#sc-three').innerHTML = [['Capas', s.capas, 'L2'], ['Hexagonal', s.hex, 'L3'], ['Clean', s.clean, 'L1']]
+    .map(([n, xs, c]) => `<div><h4><span class="chip ${c}">${n}</span></h4><ul>${xs.map(x => `<li>${md(x)}</li>`).join('')}</ul></div>`).join('');
+  $('#sc-verdict').innerHTML = md(s.v);
+}
+renderScn();
+
+/* ───────────────────────────── decidir ───────────────────────────── */
+const OPTS = { crud: 'CRUD simple (sin model)', capas: 'Capas + model', hex: 'Hexagonal', clean: 'Clean' };
+const OPT_CLS = { crud: 'LX', capas: 'L2', hex: 'L3', clean: 'L1' };
+const DQ = [
+  { q: '¿Hay reglas de negocio de verdad: estados, cálculos, validaciones que dependen de otros datos?', y: { capas: 2, hex: 1, clean: 1 }, n: { crud: 3 } },
+  { q: '¿La lógica se llamará desde más de un canal (REST, mensajería, jobs, consola)?', y: { hex: 3, clean: 2 }, n: { capas: 1, crud: 1 } },
+  { q: '¿Es probable que cambie la base de datos o que haya varias?', y: { hex: 2, clean: 2 }, n: { capas: 1, crud: 1 } },
+  { q: '¿Lo mantendrá un equipo grande, o durante muchos años?', y: { capas: 1, hex: 1, clean: 2 }, n: { capas: 1, crud: 1 } },
+  { q: '¿Hay que presentar el mismo resultado de varias formas (JSON, PDF, consola)?', y: { clean: 3 }, n: { capas: 1, hex: 1 } },
+  { q: '¿El equipo ya conoce hexagonal o Clean?', y: { hex: 1, clean: 1 }, n: { capas: 2, crud: 1 } }
+];
+const RES = {
+  crud: 'Sin reglas que proteger, el model y el mapper sobran: controller → service → repository → entity con DTOs es suficiente.',
+  capas: 'Este proyecto: el esqueleto que todo el mundo conoce, con las reglas a salvo en un model puro. Rápido de entender y de entregar.',
+  hex: 'Varios canales o una persistencia que puede cambiar: que el núcleo defina sus puertos empieza a compensar los 10 archivos extra.',
+  clean: 'Mucha presentación distinta y un equipo grande: la estructura rígida por caso de uso y los Presenters se pagan solos.'
+};
+const answers = store.get('layered-architecture-tutorial-decide', {});
+$('#dq').innerHTML = DQ.map((d, i) => `<div class="q"><span>${esc(d.q)}</span><span class="yn" role="radiogroup" aria-label="Pregunta ${i + 1}"><button class="btn" type="button" role="radio" data-dq="${i}" data-v="y">Sí</button><button class="btn" type="button" role="radio" data-dq="${i}" data-v="n">No</button></span></div>`).join('');
+$('#dq').addEventListener('click', e => {
+  const b = e.target.closest('[data-dq]');
+  if (!b) return;
+  answers[b.dataset.dq] = b.dataset.v;
+  store.set('layered-architecture-tutorial-decide', answers);
+  renderDec();
+});
+function renderDec() {
+  for (const b of $$('[data-dq]')) b.setAttribute('aria-checked', answers[b.dataset.dq] === b.dataset.v);
+  const score = { crud: 0, capas: 0, hex: 0, clean: 0 };
+  let n = 0;
+  DQ.forEach((d, i) => { const a = answers[i]; if (!a) return; n++; for (const [k, v] of Object.entries(d[a])) score[k] += v; });
+  const box = $('#dres');
+  if (!n) { box.className = 'res LX'; box.innerHTML = '<h3>Responde para ver la orientación</h3><p style="margin:0">Cada respuesta suma puntos a una o varias opciones.</p>'; return; }
+  const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+  const max = Math.max(1, ...Object.values(score));
+  box.className = 'res ' + OPT_CLS[best];
+  box.innerHTML = `<p class="small" style="margin:0 0 4px">${n} de ${DQ.length} respondidas · lo que más encaja:</p><h3>${esc(OPTS[best])}</h3><p>${esc(RES[best])}</p>
+    <div class="meter">${Object.keys(OPTS).map(k => `<div><span>${esc(OPTS[k])}</span><i><b style="width:${Math.round(score[k] / max * 100)}%"></b></i><span>${score[k]}</span></div>`).join('')}</div>
+    <button class="btn" type="button" id="dreset">Borrar respuestas</button>`;
+  $('#dreset').addEventListener('click', () => { for (const k of Object.keys(answers)) delete answers[k]; store.set('layered-architecture-tutorial-decide', answers); renderDec(); });
+}
+renderDec();
+
+/* ───────────────────────────── errores con código ───────────────────────────── */
+const EX = [
+  ['Reglas en el service: el modelo anémico', '// La entity es la única clase y la regla vive en un if del service\nOrderEntity entity = orderRepository.findById(id).orElseThrow();\nif (!entity.getStatus().equals("PENDING")) {\n    throw new IllegalStateException("No se puede confirmar");\n}\nentity.setStatus("CONFIRMED");    // y cualquier otro service puede hacerlo sin el if', '// La regla está en Order, una sola vez\nOrder order = load(id);\norder.confirm();\norderRepository.save(order);'],
+  ['Devolver la entity como JSON', '@GetMapping("/{id}")\npublic OrderEntity getOrder(@PathVariable UUID id) {\n    return orderRepository.findById(id).orElseThrow();   // salta el service y expone la tabla\n}', '@GetMapping("/{id}")\npublic OrderResponse getOrder(@PathVariable UUID id) {\n    return orderService.getOrder(id);                    // un DTO con su propio contrato\n}'],
+  ['Avisar dentro de un método @Transactional', '@Override\n@Transactional\npublic OrderResponse confirmOrder(UUID id) {\n    Order order = load(id);\n    order.confirm();\n    orderRepository.save(order);                          // el UPDATE queda pendiente\n    notificationService.notifyOrderConfirmed(order);      // el email sale YA\n    return OrderMapper.toResponse(order);\n}   // ← el commit es aquí: si falla, el cliente ya fue avisado', '@Override\npublic OrderResponse confirmOrder(UUID id) {\n    Order order = transaction.execute(status -> {\n        Order loaded = load(id);\n        loaded.confirm();\n        orderRepository.save(loaded);\n        return loaded;\n    });                                                 // ← commit aquí\n    notificationService.notifyOrderConfirmed(order);    // el aviso, ya guardado\n    return OrderMapper.toResponse(order);\n}'],
+  ['Inyección por campo', '@Service\npublic class OrderService {\n\n    @Autowired\n    private OrderRepository orderRepository;   // oculta, opcional, solo se inyecta con Spring\n}', '@Service\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n\n    public OrderService(OrderRepository orderRepository) {   // obligatoria y visible\n        this.orderRepository = orderRepository;\n    }\n}']
+];
+$('#ex-list').innerHTML = EX.map(([t, bad, good]) => `<details class="ex"><summary>${esc(t)}: ver el código</summary><div class="two"><div><h4 class="b">✘ Así no</h4><pre class="code">${hl(bad)}</pre></div><div><h4 class="g">✔ Así</h4><pre class="code">${hl(good)}</pre></div></div></details>`).join('');
+
+/* ───────────────────────────── autoevaluación ───────────────────────────── */
+const QZ = [
+  { q: '¿Dónde va la regla «solo se confirma una orden PENDING»?', o: ['En `OrderService`, con un `if`', 'En `model/Order` (y `OrderStatus`)', 'En `OrderEntity`, en `setStatus`', 'En `OrderController`'], a: 1, w: 'Es una regla de negocio: vive en el model. El service solo llama a `order.confirm()`.' },
+  { q: 'El JSON llega sin `quantity`. ¿Qué responde la API?', o: ['422, lo detecta `OrderItem`', '400, lo detecta Bean Validation en el DTO', '500, porque `quantity` es null', '404'], a: 1, w: 'Falta un campo: es formato. `@NotNull` lo para antes de entrar al controller y el service ni se entera.' },
+  { q: 'El JSON llega con `quantity: 0`. ¿Qué responde la API?', o: ['400, por Bean Validation', '422, porque `OrderItem` rechaza la cantidad', '409', '200, se guarda'], a: 1, w: 'El campo llegó, así que el DTO lo deja pasar. Que la cantidad tenga sentido es negocio: lo decide `OrderItem`.' },
+  { q: '¿Por qué `OrderService` es una clase y `NotificationService` una interfaz?', o: ['Porque Spring no puede inyectar interfaces', 'Porque solo hay una forma de orquestar órdenes, y el aviso puede tener varias (log, email, SMS)', 'Por rendimiento', 'Porque Mockito no simula interfaces'], a: 1, w: 'Una interfaz con una sola implementación solo repite firmas. Mockito simula clases y `@Transactional` funciona igual (proxy CGLIB). El aviso sí tendrá varias implementaciones.' },
+  { q: '¿Qué capa abre y cierra la transacción?', o: ['controller', 'service', 'repository', 'model'], a: 1, w: 'El service sabe qué es «una operación» completa: cargar, aplicar la regla y guardar. Si algo falla antes del commit, se deshace todo y no se avisa.' },
+  { q: '¿Por qué `OrderEntity` no tiene `confirm()`?', o: ['Porque JPA lo prohíbe', 'Porque JPA necesita constructor vacío y campos rellenables, y con eso cualquiera se salta la regla; además la tabla y el negocio cambian por motivos distintos', 'Por rendimiento', 'Porque las entity no pueden tener métodos'], a: 1, w: 'Separar model y entity protege las reglas y deja que la tabla evolucione sin tocarlas.' },
+  { q: 'Si cambias JPA por MongoDB, ¿qué paquete no debería cambiar?', o: ['entity', 'repository', 'model', 'mapper'], a: 2, w: 'El model es Java puro: no sabe que existe una base de datos. En capas sí cambian entity, repository, mapper y el service.' },
+  { q: '¿Cuál es la diferencia principal con hexagonal?', o: ['Hexagonal no tiene model', 'En capas el service depende del repository de Spring Data; en hexagonal el núcleo define un puerto y la persistencia lo implementa', 'Capas no usa interfaces', 'Hexagonal no usa Spring'], a: 1, w: 'Es la dirección de la dependencia: hacia abajo en capas, hacia el centro en hexagonal. El model con las reglas es igual en las dos.' },
+  { q: '¿Por qué `confirmOrder` usa `TransactionTemplate` y no `@Transactional`?', o: ['Porque `@Transactional` no funciona si el método lanza excepciones', 'Para hacer el commit antes de avisar: con `@Transactional` el commit ocurre al terminar el método, después del aviso', 'Porque es más rápido', 'Porque `@Transactional` no se puede usar en un service'], a: 1, w: '`save()` no es el commit. Con `@Transactional` el commit lo hace Spring cuando el método termina, así que un aviso dentro del método sale antes. Con `transaction.execute(...)` el commit ocurre al cerrar el bloque y el aviso va en la línea siguiente.' },
+  { q: 'Dos peticiones leen la misma orden PENDING; una la confirma y la otra la cancela. ¿Qué pasa con `@Version`?', o: ['Gana la última en guardar', 'La segunda en guardar recibe un 409: su `UPDATE … WHERE version = 0` ya no encuentra la fila', 'Las dos fallan', 'Spring bloquea la fila desde que se lee'], a: 1, w: 'La primera sube la versión a 1. La segunda guarda con la versión 0 que leyó, el UPDATE no actualiza ninguna fila y Hibernate lanza `OptimisticLockingFailureException`: rollback y 409. Sin `@Version` la segunda pisaría a la primera sin error. No bloquea nada al leer: por eso es «optimista».' }
+];
+const qs = store.get('layered-architecture-tutorial-quiz', {});
+function renderQuiz() {
+  $('#qlist').innerHTML = QZ.map((x, i) => {
+    const pick = qs[i];
+    return `<div class="qq"><h3>${i + 1}. ${md(x.q)}</h3><div class="opts">${x.o.map((o, j) => {
+      const cls = pick == null ? '' : j === x.a ? 'right' : j === pick ? 'wrong' : '';
+      return `<button class="btn ${cls}" type="button" data-qi="${i}" data-qo="${j}" ${pick != null ? 'disabled' : ''}>${md(o)}</button>`;
+    }).join('')}</div>${pick != null ? `<p class="why">${pick === x.a ? '✔ ' : '✘ '}${md(x.w)}</p>` : ''}</div>`;
+  }).join('');
+  const done = Object.keys(qs).length, right = QZ.filter((x, i) => qs[i] === x.a).length;
+  $('#qscore').textContent = done ? `${right} de ${QZ.length} correctas (${done} respondidas)` : `${QZ.length} preguntas`;
+}
+$('#qlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-qi]');
+  if (!b || b.disabled) return;
+  qs[b.dataset.qi] = +b.dataset.qo;
+  store.set('layered-architecture-tutorial-quiz', qs);
+  renderQuiz();
+});
+$('#qreset').addEventListener('click', () => { for (const k of Object.keys(qs)) delete qs[k]; store.set('layered-architecture-tutorial-quiz', qs); renderQuiz(); });
+renderQuiz();
+
+/* ───────────────────────────── copiar comandos ───────────────────────────── */
+for (const b of $$('[data-copy]')) {
+  b.addEventListener('click', async () => {
+    const text = b.previousElementSibling.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copiado'; }
+    catch { b.textContent = 'Selecciónalo'; }
+    setTimeout(() => { b.textContent = 'Copiar'; }, 1500);
+  });
+}
+}
+</script>
+</body>
+</html>

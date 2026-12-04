@@ -1,0 +1,99 @@
+### ─────────────────────────────────────────────────────────────────────────────
+### layered-architecture-tutorial · peticiones de ejemplo
+###
+### Funcionan con la extensión REST Client de VS Code y con el cliente HTTP de
+### IntelliJ. Arranca antes la aplicación: ./mvnw spring-boot:run
+###
+### Ejecuta primero «Crear una orden»: el resto usa su id ({{create.response.body.id}}).
+### ─────────────────────────────────────────────────────────────────────────────
+
+@baseUrl = http://localhost:8080/api/orders
+
+### ═══════════════════════ Camino feliz ═══════════════════════
+
+### Crear una orden → 201 Created + cabecera Location
+### controller → service → model (Order.create) → mapper → repository → entity → H2
+# @name create
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "customerId": "customer-42",
+  "items": [
+    { "productId": "SKU-1", "productName": "Teclado", "quantity": 2, "unitPrice": 10.00 },
+    { "productId": "SKU-2", "productName": "Monitor", "quantity": 1, "unitPrice": 150.50 }
+  ]
+}
+
+### Consultarla → 200 (status PENDING, total 170.50)
+GET {{baseUrl}}/{{create.response.body.id}}
+
+### Listar todas → 200 (incluye las dos órdenes de DemoDataLoader)
+GET {{baseUrl}}
+
+### Confirmarla → 200 (status CONFIRMED). En logs/orders.log: [NOTIFICACION] … fue CONFIRMADA
+POST {{baseUrl}}/{{create.response.body.id}}/confirm
+
+### Confirmarla otra vez → 409 (Order no permite CONFIRMED → CONFIRMED)
+POST {{baseUrl}}/{{create.response.body.id}}/confirm
+
+### Cancelarla → 200 (CONFIRMED → CANCELLED está permitido)
+POST {{baseUrl}}/{{create.response.body.id}}/cancel
+
+### Cancelarla otra vez → 409 (CANCELLED es un estado final)
+POST {{baseUrl}}/{{create.response.body.id}}/cancel
+
+### ═══════════════════════ Errores: cada uno nace en una capa ═══════════════════════
+
+### 400 · dto: faltan campos. Bean Validation lo para antes de llegar al service
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "customerId": "",
+  "items": [ { "productName": "Teclado", "unitPrice": 5 } ]
+}
+
+### 400 · controller: el id no es un UUID
+GET {{baseUrl}}/no-es-un-uuid
+
+### 400 · controller: el cuerpo no es un JSON válido
+POST {{baseUrl}}
+Content-Type: application/json
+
+{ esto no es json
+
+### 404 · service: el repository no encuentra la orden
+GET {{baseUrl}}/00000000-0000-0000-0000-000000000000
+
+### 422 · model: la cantidad debe ser mayor que cero (el campo llegó: el DTO lo deja pasar, OrderItem no)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "customerId": "customer-1",
+  "items": [ { "productId": "SKU-1", "productName": "Teclado", "quantity": 0, "unitPrice": 10 } ]
+}
+
+### 422 · model: una orden necesita al menos una línea
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "customerId": "customer-1",
+  "items": []
+}
+
+### 422 · model: el precio debe ser mayor que cero
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "customerId": "customer-1",
+  "items": [ { "productId": "SKU-1", "productName": "Teclado", "quantity": 1, "unitPrice": 0 } ]
+}
+
+### ═══════════════════════ Documentación ═══════════════════════
+
+### Contrato OpenAPI (Swagger UI en http://localhost:8080/swagger-ui.html)
+GET http://localhost:8080/v3/api-docs

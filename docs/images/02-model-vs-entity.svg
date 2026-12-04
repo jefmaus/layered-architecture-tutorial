@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Las tres formas de una orden: DTO, model y entity</title>
+  <desc id="d">La misma orden como JSON (OrderResponse), como clase pura con reglas (Order) y como filas de las tablas orders y order_items (OrderEntity). OrderMapper (DTO y model) y OrderEntityMapper (model y entity) copian los datos entre ellas.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#3d4a5a"/></marker>
+  </defs>
+  <rect width="1100" height="560" fill="#ffffff"/>
+
+  <text x="40" y="44" font-size="24" font-weight="800" fill="#121619">Una orden, tres clases</text>
+  <text x="40" y="68" font-size="14" fill="#4f5965">Cada una cambia por un motivo distinto: el contrato de la API, las reglas del negocio o la forma de la tabla.</text>
+
+  <!-- DTO -->
+  <text x="40" y="112" font-size="13" font-weight="800" fill="#3d4a5a">dto · lo que ve el cliente</text>
+  <rect x="40" y="122" width="300" height="300" rx="14" fill="#0f1620"/>
+  <g font-family="Consolas, 'JetBrains Mono', monospace" font-size="12.5" fill="#dbe4ee">
+    <text x="58" y="150">OrderResponse (JSON)</text>
+    <text x="58" y="178">{</text>
+    <text x="72" y="198"><tspan fill="#8fd0ff">"id"</tspan>: <tspan fill="#f2cf6e">"d114b580-…"</tspan>,</text>
+    <text x="72" y="218"><tspan fill="#8fd0ff">"customerId"</tspan>: <tspan fill="#f2cf6e">"customer-42"</tspan>,</text>
+    <text x="72" y="238"><tspan fill="#8fd0ff">"status"</tspan>: <tspan fill="#f2cf6e">"PENDING"</tspan>,</text>
+    <text x="72" y="258"><tspan fill="#8fd0ff">"items"</tspan>: [</text>
+    <text x="86" y="278">{ …, <tspan fill="#8fd0ff">"subtotal"</tspan>: 20.00 },</text>
+    <text x="86" y="298">{ …, <tspan fill="#8fd0ff">"subtotal"</tspan>: 150.50 }</text>
+    <text x="72" y="318">],</text>
+    <text x="72" y="338"><tspan fill="#8fd0ff">"total"</tspan>: 170.50,</text>
+    <text x="72" y="358"><tspan fill="#8fd0ff">"createdAt"</tspan>: <tspan fill="#f2cf6e">"2026-12-02T…"</tspan></text>
+    <text x="58" y="378">}</text>
+    <text x="58" y="406" fill="#8193a8">record · inmutable · sin lógica</text>
+  </g>
+
+  <!-- MODEL -->
+  <text x="400" y="112" font-size="13" font-weight="800" fill="#735400">model · Java puro, con las reglas</text>
+  <rect x="400" y="122" width="300" height="300" rx="14" fill="#fdf3cf" stroke="#f2c230" stroke-width="3"/>
+  <g font-family="Consolas, 'JetBrains Mono', monospace" font-size="12.5" fill="#121619">
+    <text x="418" y="150" font-weight="700">class Order</text>
+    <text x="418" y="176" fill="#4f5965">- OrderId id</text>
+    <text x="418" y="196" fill="#4f5965">- String customerId</text>
+    <text x="418" y="216" fill="#4f5965">- List&lt;OrderItem&gt; items</text>
+    <text x="418" y="236" fill="#4f5965">- OrderStatus status</text>
+    <text x="418" y="256" fill="#4f5965">- Instant createdAt</text>
+    <line x1="418" y1="270" x2="682" y2="270" stroke="#e0c565"/>
+    <text x="418" y="292" font-weight="700">+ create(…)  <tspan font-weight="400" fill="#4f5965">valida cliente y líneas</tspan></text>
+    <text x="418" y="312" font-weight="700">+ confirm()  <tspan font-weight="400" fill="#4f5965">solo si PENDING</tspan></text>
+    <text x="418" y="332" font-weight="700">+ cancel()   <tspan font-weight="400" fill="#4f5965">no si CANCELLED</tspan></text>
+    <text x="418" y="352" font-weight="700">+ total()    <tspan font-weight="400" fill="#4f5965">suma subtotales</tspan></text>
+    <text x="418" y="406" fill="#735400">sin @Entity · sin setters · sin Spring</text>
+  </g>
+
+  <!-- ENTITY -->
+  <text x="760" y="112" font-size="13" font-weight="800" fill="#5536a8">entity · la tabla</text>
+  <rect x="760" y="122" width="300" height="300" rx="14" fill="#ebe4fa"/>
+  <g font-family="Consolas, 'JetBrains Mono', monospace" font-size="11.5" fill="#121619">
+    <text x="776" y="148" font-weight="700">OrderEntity → orders</text>
+    <rect x="776" y="158" width="268" height="66" rx="6" fill="#ffffff" stroke="#8a6bd6"/>
+    <text x="786" y="178" fill="#5536a8" font-weight="700">id      customer_id  status</text>
+    <line x1="776" y1="186" x2="1044" y2="186" stroke="#c9bdf0"/>
+    <text x="786" y="206">d114…   customer-42  'PENDING'</text>
+    <text x="786" y="246" font-weight="700">OrderItemEmbeddable → order_items</text>
+    <rect x="776" y="256" width="268" height="96" rx="6" fill="#ffffff" stroke="#8a6bd6"/>
+    <text x="786" y="276" fill="#5536a8" font-weight="700">order_id  line  product  qty  price</text>
+    <line x1="776" y1="284" x2="1044" y2="284" stroke="#c9bdf0"/>
+    <text x="786" y="304">d114…     0     SKU-1    2    10.00</text>
+    <text x="786" y="326">d114…     1     SKU-2    1   150.50</text>
+    <text x="776" y="378" fill="#5536a8">@Entity · constructor vacío · getters</text>
+    <text x="776" y="406" fill="#5536a8">sin una sola regla</text>
+  </g>
+
+  <!-- flechas del mapper -->
+  <g stroke="#3d4a5a" stroke-width="2.2" fill="none">
+    <path d="M398 250 L344 250" marker-end="url(#a)"/>
+    <path d="M702 236 L756 236" marker-end="url(#a)"/>
+    <path d="M756 290 L702 290" marker-end="url(#a)"/>
+  </g>
+  <g font-size="11.5" font-family="Consolas, monospace" fill="#3d4a5a" text-anchor="middle">
+    <text x="370" y="242">toResponse</text>
+    <text x="729" y="228">toEntity</text>
+    <text x="729" y="306">toModel</text>
+  </g>
+
+  <!-- quién usa cada una -->
+  <g font-size="13.5" fill="#121619">
+    <text x="40" y="458" font-weight="800">La usa el controller</text>
+    <text x="40" y="480" fill="#4f5965">Cambia cuando cambia el contrato</text>
+    <text x="40" y="498" fill="#4f5965">de la API.</text>
+    <text x="400" y="458" font-weight="800">La usa el service</text>
+    <text x="400" y="480" fill="#4f5965">Cambia cuando cambian las reglas</text>
+    <text x="400" y="498" fill="#4f5965">del negocio. Se prueba sin nada.</text>
+    <text x="760" y="458" font-weight="800">La usa repository/jpa</text>
+    <text x="760" y="480" fill="#4f5965">Cambia cuando cambia la base</text>
+    <text x="760" y="498" fill="#4f5965">de datos.</text>
+  </g>
+  <text x="40" y="538" font-size="13" fill="#3d4a5a">OrderMapper (dto ⇄ model) y OrderEntityMapper (model ⇄ entity, en repository/jpa) copian datos. No deciden nada.</text>
+</svg>

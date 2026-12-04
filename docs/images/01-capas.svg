@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 700" width="1040" height="700" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Las capas de layered-architecture-tutorial</title>
+  <desc id="d">Controller, Service, Repository y Entity apilados de arriba abajo, con las dependencias bajando. El repository es una interfaz de Java puro que implementa JpaOrderRepository. A la derecha, el model puro con las reglas de negocio, los DTOs y el mapper.</desc>
+  <defs>
+    <marker id="down" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#121619"/></marker>
+    <marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#735400"/></marker>
+  </defs>
+  <rect width="1040" height="700" fill="#ffffff"/>
+
+  <text x="40" y="44" font-size="24" font-weight="800" fill="#121619">layered-architecture-tutorial · arquitectura en capas</text>
+  <text x="40" y="68" font-size="14" fill="#4f5965">Cada capa solo usa la de justo debajo. Las reglas de negocio viven aparte, en un model de Java puro.</text>
+
+  <!-- cliente -->
+  <rect x="250" y="88" width="160" height="34" rx="17" fill="#121619"/>
+  <text x="330" y="110" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">Cliente HTTP</text>
+  <path d="M330 122 L330 146" stroke="#121619" stroke-width="2.5" marker-end="url(#down)"/>
+  <text x="342" y="139" font-size="12" font-style="italic" fill="#4f5965">JSON</text>
+
+  <!-- controller -->
+  <rect x="40" y="150" width="580" height="86" rx="14" fill="#e1ecfb"/>
+  <text x="60" y="178" font-size="17" font-weight="800" fill="#1b56a0">controller</text>
+  <text x="60" y="198" font-size="12.5" fill="#1b56a0">HTTP ⇄ Java. Sin reglas, sin transacciones.</text>
+  <rect x="300" y="166" width="150" height="52" rx="9" fill="#ffffff" stroke="#4b8ddb" stroke-width="2.5"/>
+  <text x="375" y="190" font-size="13" font-weight="700" fill="#121619" text-anchor="middle">OrderController</text>
+  <text x="375" y="207" font-size="11" fill="#4f5965" text-anchor="middle" font-family="Consolas, monospace">@RestController</text>
+  <rect x="460" y="166" width="148" height="52" rx="9" fill="#ffffff" stroke="#4b8ddb" stroke-width="2.5"/>
+  <text x="534" y="190" font-size="12" font-weight="700" fill="#121619" text-anchor="middle">GlobalException-</text>
+  <text x="534" y="206" font-size="12" font-weight="700" fill="#121619" text-anchor="middle">Handler</text>
+
+  <path d="M330 236 L330 270" stroke="#121619" stroke-width="2.5" marker-end="url(#down)"/>
+  <text x="342" y="258" font-size="12" font-style="italic" fill="#4f5965">OrderService</text>
+
+  <!-- service -->
+  <rect x="40" y="274" width="580" height="112" rx="14" fill="#fde9d8"/>
+  <text x="60" y="302" font-size="17" font-weight="800" fill="#9a4a0c">service</text>
+  <text x="60" y="322" font-size="12.5" fill="#9a4a0c">Orquesta y abre la</text>
+  <text x="60" y="338" font-size="12.5" fill="#9a4a0c">transacción. No decide.</text>
+  <rect x="230" y="290" width="180" height="40" rx="9" fill="#ffffff" stroke="#ef8a3c" stroke-width="2.5"/>
+  <text x="320" y="315" font-size="12.5" font-weight="700" fill="#121619" text-anchor="middle">OrderService</text>
+  <rect x="420" y="290" width="188" height="40" rx="9" fill="#ffffff" stroke="#ef8a3c" stroke-width="2.5"/>
+  <text x="514" y="315" font-size="12.5" font-weight="700" fill="#121619" text-anchor="middle">NotificationServiceImpl</text>
+  <text x="230" y="356" font-size="11.5" fill="#4f5965" font-family="Consolas, monospace">NotificationServiceImpl implementa NotificationService</text>
+  <text x="230" y="373" font-size="11.5" fill="#4f5965" font-family="Consolas, monospace">@Service · @Transactional · TransactionTemplate</text>
+
+  <path d="M330 386 L330 420" stroke="#121619" stroke-width="2.5" marker-end="url(#down)"/>
+  <text x="342" y="408" font-size="12" font-style="italic" fill="#4f5965">OrderRepository</text>
+
+  <!-- repository -->
+  <rect x="40" y="424" width="580" height="74" rx="14" fill="#d8f1ec"/>
+  <text x="60" y="452" font-size="17" font-weight="800" fill="#13695a">repository</text>
+  <text x="60" y="472" font-size="12.5" fill="#13695a">Lee y guarda órdenes.</text>
+  <rect x="230" y="438" width="170" height="46" rx="9" fill="#ffffff" stroke="#2fa58f" stroke-width="2.5"/>
+  <text x="315" y="458" font-size="13" font-weight="700" fill="#121619" text-anchor="middle">OrderRepository</text>
+  <text x="315" y="475" font-size="11" fill="#4f5965" text-anchor="middle" font-family="Consolas, monospace">interfaz · Java puro</text>
+  <rect x="420" y="438" width="188" height="46" rx="9" fill="#ffffff" stroke="#2fa58f" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="514" y="458" font-size="13" font-weight="700" fill="#121619" text-anchor="middle">JpaOrderRepository</text>
+  <text x="514" y="475" font-size="11" fill="#4f5965" text-anchor="middle" font-family="Consolas, monospace">repository/jpa</text>
+
+  <path d="M330 498 L330 532" stroke="#121619" stroke-width="2.5" marker-end="url(#down)"/>
+  <text x="342" y="520" font-size="12" font-style="italic" fill="#4f5965">OrderEntity</text>
+
+  <!-- entity -->
+  <rect x="40" y="536" width="580" height="74" rx="14" fill="#ebe4fa"/>
+  <text x="60" y="564" font-size="17" font-weight="800" fill="#5536a8">entity</text>
+  <text x="60" y="584" font-size="12.5" fill="#5536a8">Las tablas. Sin reglas.</text>
+  <rect x="230" y="550" width="170" height="46" rx="9" fill="#ffffff" stroke="#8a6bd6" stroke-width="2.5"/>
+  <text x="315" y="570" font-size="13" font-weight="700" fill="#121619" text-anchor="middle">OrderEntity</text>
+  <text x="315" y="587" font-size="11" fill="#4f5965" text-anchor="middle" font-family="Consolas, monospace">@Entity · orders</text>
+  <rect x="410" y="550" width="198" height="46" rx="9" fill="#ffffff" stroke="#8a6bd6" stroke-width="2.5"/>
+  <text x="509" y="570" font-size="13" font-weight="700" fill="#121619" text-anchor="middle">OrderItemEmbeddable</text>
+  <text x="509" y="587" font-size="11" fill="#4f5965" text-anchor="middle" font-family="Consolas, monospace">@Embeddable · order_items</text>
+
+  <!-- base de datos -->
+  <path d="M330 610 L330 632" stroke="#121619" stroke-width="2.5" marker-end="url(#down)"/>
+  <text x="342" y="626" font-size="12" font-style="italic" fill="#4f5965">SQL</text>
+  <ellipse cx="330" cy="642" rx="48" ry="9" fill="#ffffff" stroke="#121619" stroke-width="2"/>
+  <path d="M282 642 L282 676 A48 9 0 0 0 378 676 L378 642" fill="#ffffff" stroke="#121619" stroke-width="2"/>
+  <text x="330" y="672" font-size="13" font-weight="800" fill="#121619" text-anchor="middle">H2</text>
+
+  <!-- columna derecha -->
+  <rect x="680" y="150" width="320" height="86" rx="14" fill="#eef1f5" stroke="#8796a8" stroke-width="1.5"/>
+  <text x="700" y="178" font-size="16" font-weight="800" fill="#3d4a5a">dto</text>
+  <text x="700" y="198" font-size="12" fill="#3d4a5a" font-family="Consolas, monospace">CreateOrderRequest · OrderResponse</text>
+  <text x="700" y="218" font-size="12.5" fill="#3d4a5a">La forma del JSON. Lo usan controller y service.</text>
+
+  <rect x="680" y="262" width="320" height="140" rx="14" fill="#fdf3cf" stroke="#f2c230" stroke-width="3"/>
+  <text x="700" y="292" font-size="17" font-weight="800" fill="#735400">model · Java puro</text>
+  <text x="700" y="314" font-size="12" fill="#735400" font-family="Consolas, monospace">Order · OrderItem · Money · OrderStatus</text>
+  <text x="700" y="340" font-size="12.5" fill="#121619">Las reglas de negocio: confirm(), cancel(),</text>
+  <text x="700" y="358" font-size="12.5" fill="#121619">total(), cantidad &gt; 0, precio &gt; 0…</text>
+  <text x="700" y="384" font-size="12.5" fill="#4f5965">Sin @Entity, sin setters, sin Spring.</text>
+  <path d="M620 330 L676 330" stroke="#735400" stroke-width="3" marker-end="url(#gold)"/>
+  <text x="626" y="320" font-size="11" font-weight="700" fill="#735400">usa</text>
+
+  <rect x="680" y="424" width="320" height="74" rx="14" fill="#eef1f5" stroke="#8796a8" stroke-width="1.5"/>
+  <text x="700" y="452" font-size="16" font-weight="800" fill="#3d4a5a">mapper</text>
+  <text x="700" y="470" font-size="12" fill="#3d4a5a" font-family="Consolas, monospace">OrderMapper: dto ⇄ model (service)</text>
+  <text x="700" y="488" font-size="12" fill="#3d4a5a" font-family="Consolas, monospace">OrderEntityMapper: entity ⇄ model (jpa)</text>
+
+  <rect x="680" y="536" width="320" height="132" rx="14" fill="#121619"/>
+  <text x="700" y="566" font-size="16" font-weight="800" fill="#ffffff">La regla</text>
+  <text x="700" y="592" font-size="13.5" fill="#e9edf2">Las dependencias solo bajan.</text>
+  <text x="700" y="612" font-size="13.5" fill="#e9edf2">Nadie se salta una capa ni llama hacia arriba.</text>
+  <text x="700" y="640" font-size="13" fill="#9eaab8">18 reglas de ArchUnit lo comprueban</text>
+  <text x="700" y="658" font-size="13" fill="#9eaab8">en cada ./mvnw verify.</text>
+</svg>
