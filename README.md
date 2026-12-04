@@ -36,7 +36,7 @@ Es el mismo ejemplo de órdenes que [`hexagonal-architecture-tutorial`](https://
 
 | Ruta | Qué es |
 |---|---|
-| `src/main/java` | La aplicación: 27 clases repartidas en 10 paquetes |
+| `src/main/java` | La aplicación: 28 clases repartidas en 10 paquetes |
 | `src/test/java` | 81 tests: model, mapper, service, controller, repository, integración y arquitectura |
 | `docs/guia-interactiva.html` | Guía interactiva, un solo archivo HTML sin dependencias que instalar |
 | `docs/images/` | Los dos diagramas de este README, en SVG |
@@ -108,7 +108,7 @@ flowchart TB
         O --- M[Money]
         O --- ST[OrderStatus]
     end
-    OC --> OS
+    OC --> OSI
     OSI --> OR
     OSI --> NS
     OSI -->|"order.confirm()"| O
@@ -195,7 +195,7 @@ src/main/java/com/example/orders
     └── DemoDataLoader.java
 ```
 
-**27 clases.** Hexagonal necesita 35 para lo mismo y Clean, 56. Las 3 de `repository/jpa` son el precio de poder cambiar de base de datos sin tocar el service.
+**28 clases.** Hexagonal necesita 35 para lo mismo y Clean, 56. Las 3 de `repository/jpa` son el precio de poder cambiar de base de datos sin tocar el service.
 
 ## 6. Capa por capa
 
@@ -365,7 +365,7 @@ stateDiagram-v2
 
 ### exception
 
-Tres excepciones en Java puro. Guardan los estados como texto (`"CONFIRMED"`), no como `OrderStatus`: así el paquete exception no depende del model y el controller puede leerlas sin conocer el model.
+Cuatro excepciones en Java puro. Guardan los estados como texto (`"CONFIRMED"`), no como `OrderStatus`: así el paquete exception no depende del model y el controller puede leerlas sin conocer el model.
 
 ### mapper
 

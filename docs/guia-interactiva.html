@@ -350,7 +350,7 @@ footer{padding-block:40px 56px;border-top:1px solid var(--line)}
         <p class="lead">Controller → Service → Repository → Entity, con las reglas de negocio en un <b>model</b> de Java puro. El mismo proyecto de órdenes que hexagonal y Clean, con menos piezas.</p>
       </div>
       <div class="facts" aria-label="El proyecto en cifras">
-        <div><b>27</b><span>clases en src/main</span></div>
+        <div><b>28</b><span>clases en src/main</span></div>
         <div><b>4 + 1</b><span>capas + el model</span></div>
         <div><b>81</b><span>tests, 18 de arquitectura</span></div>
       </div>
@@ -562,7 +562,7 @@ footer{padding-block:40px 56px;border-top:1px solid var(--line)}
   <div class="wrap">
     <div class="head">
       <span class="chip L1">Explorador</span>
-      <h2>Las 27 clases y sus 14 tests</h2>
+      <h2>Las 28 clases y sus 14 tests</h2>
       <p class="lead">Filtra por capa o busca por nombre. Cada ficha dice qué hace la clase, a quién usa, quién la usa y qué test la cubre.</p>
     </div>
     <div class="row" id="xp-filters" style="margin-bottom:12px"></div>
@@ -583,7 +583,7 @@ footer{padding-block:40px 56px;border-top:1px solid var(--line)}
       <p class="lead">Los tres proyectos tienen la misma API y las mismas reglas. Cambia hacia dónde apuntan las dependencias y cuántas piezas hay alrededor del model.</p>
     </div>
     <div class="nums">
-      <div><b>27</b><span>clases · capas</span></div>
+      <div><b>28</b><span>clases · capas</span></div>
       <div><b>35</b><span>clases · hexagonal</span></div>
       <div><b>56</b><span>clases · Clean</span></div>
       <div><b>1</b><span>sitio donde vive la regla en los tres: el model</span></div>
@@ -1253,7 +1253,7 @@ const F = (p, k, w, u, b, t) => ({ p, k, w, u, b, t });
 const FILES = [
   F('LayeredArchitectureTutorialApplication.java', 'raíz', 'Arranque de Spring Boot. Vive en el paquete raíz para que el escaneo de componentes encuentre todas las capas.', '—', 'La JVM', '`OrderFlowIntegrationTest` (levanta todo)'),
   F('controller/OrderController.java', 'controller', 'Los cinco endpoints de `/api/orders`. Traduce HTTP a una llamada al service y nada más.', '`OrderService`, `CreateOrderRequest`, `OrderResponse`', 'Spring MVC', '`OrderControllerTest`, `OrderFlowIntegrationTest`'),
-  F('controller/GlobalExceptionHandler.java', 'controller', 'Convierte cada excepción en su código HTTP con `ProblemDetail`: 400, 404, 409 (estado no permitido o cambio concurrente), 422 y 500.', '`BusinessException`, `InvalidOrderStateException`, `OrderNotFoundException`, `OptimisticLockingFailureException`', 'Spring MVC', '`OrderControllerTest`'),
+  F('controller/GlobalExceptionHandler.java', 'controller', 'Convierte cada excepción en su código HTTP con `ProblemDetail`: 400, 404, 409 (estado no permitido o cambio concurrente), 422 y 500.', '`BusinessException`, `InvalidOrderStateException`, `OrderNotFoundException`, `ConcurrentOrderModificationException`', 'Spring MVC', '`OrderControllerTest`'),
   F('dto/CreateOrderRequest.java', 'dto', 'El JSON de `POST /api/orders`. Solo comprueba que los campos lleguen.', '`OrderItemRequest`', '`OrderController`, `OrderService`, `OrderMapper`, `DemoDataLoader`', '`OrderControllerTest`'),
   F('dto/OrderItemRequest.java', 'dto', 'Cada línea del JSON de entrada. `Integer` y no `int` para distinguir «falta» de «0».', '—', '`CreateOrderRequest`, `OrderMapper`', '`OrderMapperTest`'),
   F('dto/OrderResponse.java', 'dto', 'El JSON que devuelve la API: el contrato con los clientes.', '`OrderItemResponse`', '`OrderController`, `OrderService`, `OrderMapper`', '`OrderControllerTest`'),
@@ -1268,6 +1268,7 @@ const FILES = [
   F('model/OrderId.java', 'model', 'El id de la orden, envuelto para no confundirlo con otros `UUID`.', '—', '`Order`, `OrderMapper`', '`OrderTest`'),
   F('exception/BusinessException.java', 'exception', 'Regla de negocio rota → 422.', '—', '`Order`, `OrderItem`, `Money`, `GlobalExceptionHandler`', '`OrderTest`, `OrderControllerTest`'),
   F('exception/InvalidOrderStateException.java', 'exception', 'Cambio de estado no permitido → 409. Guarda los estados como texto para no depender del model.', '`BusinessException`', '`Order`, `GlobalExceptionHandler`', '`OrderTest`, `OrderControllerTest`'),
+  F('exception/ConcurrentOrderModificationException.java', 'exception', 'Otra petición cambió la orden entre leerla y guardarla → 409. La lanza `JpaOrderRepository`, que traduce la excepción de Spring: así el controller y el service no dependen de la base de datos.', '—', '`JpaOrderRepository`, `GlobalExceptionHandler`', '`JpaOrderRepositoryTest`, `ConcurrentUpdateIntegrationTest`'),
   F('exception/OrderNotFoundException.java', 'exception', 'La orden no existe → 404. No es una regla rota, así que no hereda de `BusinessException`.', '—', '`OrderService`, `GlobalExceptionHandler`', '`OrderServiceTest`'),
   F('mapper/OrderMapper.java', 'mapper', '`toItems` y `toResponse`: copia datos entre los DTO del API y el model. No conoce la entity.', 'dto y model', '`OrderService`', '`OrderMapperTest`'),
   F('repository/OrderRepository.java', 'repository', 'El contrato que usa el service: una interfaz de Java puro que habla en `Order` (`findById`, `findAllOldestFirst`, `save`). No sabe qué base de datos hay detrás.', '`Order`, `OrderId`', '`OrderService`; la implementa `JpaOrderRepository`', '`JpaOrderRepositoryTest`, `OrderServiceTest` (como mock)'),
@@ -1421,7 +1422,7 @@ const QZ = [
   { q: 'Si cambias JPA por MongoDB, ¿qué paquete no debería cambiar?', o: ['entity', 'repository', 'model', 'mapper'], a: 2, w: 'El model es Java puro: no sabe que existe una base de datos. En capas sí cambian entity, repository, mapper y el service.' },
   { q: '¿Cuál es la diferencia principal con hexagonal?', o: ['Hexagonal no tiene model', 'En capas el service depende del repository de Spring Data; en hexagonal el núcleo define un puerto y la persistencia lo implementa', 'Capas no usa interfaces', 'Hexagonal no usa Spring'], a: 1, w: 'Es la dirección de la dependencia: hacia abajo en capas, hacia el centro en hexagonal. El model con las reglas es igual en las dos.' },
   { q: '¿Por qué `confirmOrder` usa `TransactionTemplate` y no `@Transactional`?', o: ['Porque `@Transactional` no funciona si el método lanza excepciones', 'Para hacer el commit antes de avisar: con `@Transactional` el commit ocurre al terminar el método, después del aviso', 'Porque es más rápido', 'Porque `@Transactional` no se puede usar en un service'], a: 1, w: '`save()` no es el commit. Con `@Transactional` el commit lo hace Spring cuando el método termina, así que un aviso dentro del método sale antes. Con `transaction.execute(...)` el commit ocurre al cerrar el bloque y el aviso va en la línea siguiente.' },
-  { q: 'Dos peticiones leen la misma orden PENDING; una la confirma y la otra la cancela. ¿Qué pasa con `@Version`?', o: ['Gana la última en guardar', 'La segunda en guardar recibe un 409: su `UPDATE … WHERE version = 0` ya no encuentra la fila', 'Las dos fallan', 'Spring bloquea la fila desde que se lee'], a: 1, w: 'La primera sube la versión a 1. La segunda guarda con la versión 0 que leyó, el UPDATE no actualiza ninguna fila y Hibernate lanza `OptimisticLockingFailureException`: rollback y 409. Sin `@Version` la segunda pisaría a la primera sin error. No bloquea nada al leer: por eso es «optimista».' }
+  { q: 'Dos peticiones leen la misma orden PENDING; una la confirma y la otra la cancela. ¿Qué pasa con `@Version`?', o: ['Gana la última en guardar', 'La segunda en guardar recibe un 409: su `UPDATE … WHERE version = 0` ya no encuentra la fila', 'Las dos fallan', 'Spring bloquea la fila desde que se lee'], a: 1, w: 'La primera sube la versión a 1. La segunda guarda con la versión 0 que leyó, el UPDATE no actualiza ninguna fila y Hibernate lanza `OptimisticLockingFailureException`, que `JpaOrderRepository` traduce a `ConcurrentOrderModificationException`: rollback y 409. Sin `@Version` la segunda pisaría a la primera sin error. No bloquea nada al leer: por eso es «optimista».' }
 ];
 const qs = store.get('layered-architecture-tutorial-quiz', {});
 function renderQuiz() {
