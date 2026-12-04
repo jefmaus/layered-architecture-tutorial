@@ -2,7 +2,7 @@
 
 La arquitectura que trae casi cualquier proyecto Spring Boot: **Controller → Service → Repository → Entity**. Le añade una buena práctica que muchos proyectos se saltan: las reglas de negocio viven en un **model puro** (`Order`, `OrderItem`, `Money`, `OrderStatus`) y no en la entity ni en el service.
 
-Es el mismo ejemplo de órdenes que [`hexagonal-orders`](../hexagonal-orders) y [`clean-arquitecture`](../clean-arquitecture): la misma API, las mismas reglas y los mismos errores. Así puedes comparar qué cambia de una arquitectura a otra y qué no.
+Es el mismo ejemplo de órdenes que [`hexagonal-architecture-tutorial`](https://github.com/jefmaus/hexagonal-architecture-tutorial) y [`clean-architecture-tutorial`](https://github.com/jefmaus/clean-architecture-tutorial): la misma API, las mismas reglas y los mismos errores. Así puedes comparar qué cambia de una arquitectura a otra y qué no.
 
 > **Guía interactiva:** abre [`docs/guia-interactiva.html`](docs/guia-interactiva.html) en el navegador. Tiene un simulador de dependencias, el recorrido de una petición paso a paso, un laboratorio model vs entity, la comparativa con hexagonal y Clean y una autoevaluación.
 
